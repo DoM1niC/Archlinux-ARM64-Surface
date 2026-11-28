@@ -1,0 +1,94 @@
+From: slaren <slarengh@gmail.com>
+Subject: [PATCH] drm/msm/dp: exit the PHY of an external DP over system suspend
+
+On a Surface Laptop 7 (x1e80100) with an LG UltraWide monitor on USB-C
+DisplayPort, the monitor stays dark after every system suspend, and AUX
+transfers time out until the cable is replugged:
+
+  [drm:drm_dp_dpcd_access] dpu_dp_aux: Too many retries, giving up. First error: -110
+  [drm:msm_dp_bridge_detect [msm]] failed to read caps
+
+The sequence at suspend is:
+
+1. User space switches the output off; msm_dp_display_unprepare() exits
+   the PHY, the sink stays plugged in.
+2. The sink answers the end of the stream with an IRQ_HPD. With HPD
+   delivered out of band (drm_aux_hpd_bridge, here from
+   pmic_glink_altmode) it arrives as connector_status_connected, and
+   since commit 5043357e75ba ("drm/msm/dp: rework HPD handling")
+   msm_dp_bridge_hpd_notify() handles it with msm_dp_hpd_plug_handle(),
+   which initialises the PHY again.
+3. System sleep runtime suspends the controller through
+   pm_runtime_force_suspend(), despite the runtime PM reference of the
+   plug handler: its clocks are gated, and resuming it resets the
+   controller (msm_dp_display_host_init()). The PHY then has to be
+   initialised again, which the runtime PM callbacks only do for eDP.
+   For DP phy_initialized is still set, so neither detect nor plug
+   initialises the PHY, and every AUX transfer times out. Each of them
+   holds plugged_lock for seconds, which also stalls the compositor's
+   connector probing.
+
+The system suspend callback that commit 5814b8bf086a ("drm/msm/dp:
+incorporate pm_runtime framework into DP driver") replaced with
+pm_runtime_force_suspend() exited the PHY for every connector type.
+Do that again for an external DP, provided no link is up: the next
+detect, plug or modeset initialises the PHY, as after an unplug. This
+covers every way the PHY can be up when the system suspends, not only
+the IRQ_HPD of step 2, which "drm/msm/dp: Skip IRQ_HPD handling when PHY
+is off" is about.
+
+This does not depend on the system actually sleeping: with
+/sys/power/pm_test set to "platform", where all device callbacks run but
+the system does not enter suspend-to-idle, the monitor is lost the same
+way without this change and survives with it.
+
+Tested on the Surface Laptop 7 15" with the monitor in both cable
+orientations, and unplugged, plugged in and switched off while the
+system was suspended. Other boards with out-of-band HPD should be
+affected when their sink sends an IRQ_HPD as the stream ends; that was
+not tested.
+
+Fixes: 5814b8bf086a ("drm/msm/dp: incorporate pm_runtime framework into DP driver")
+Cc: stable@vger.kernel.org
+---
+--- a/drivers/gpu/drm/msm/dp/dp_display.c
++++ b/drivers/gpu/drm/msm/dp/dp_display.c
+@@ -1310,10 +1310,36 @@ static int msm_dp_pm_runtime_resume(struct device *dev)
+ 	return 0;
+ }
+ 
++static int msm_dp_pm_suspend(struct device *dev)
++{
++	struct msm_dp_display_private *dp = dev_get_dp_display_private(dev);
++
++	/*
++	 * The PHY of an external DP can be initialised here although no link
++	 * is up, e.g. when the sink sent an IRQ_HPD after the output was
++	 * switched off, which is handled as a plug. pm_runtime_force_suspend()
++	 * runtime suspends the controller regardless of the runtime PM
++	 * reference of the plug handler: its clocks are gated, and resuming it
++	 * resets the controller, after which the PHY has to be initialised
++	 * again. The runtime PM callbacks only do that for eDP, so exit the PHY
++	 * here: the next detect, plug or modeset initialises it again.
++	 */
++	if (!dp->msm_dp_display.is_edp) {
++		guard(mutex)(&dp->plugged_lock);
++
++		if (dp->phy_initialized && !dp->msm_dp_display.power_on &&
++		    !pm_runtime_resume_and_get(dev)) {
++			msm_dp_display_host_phy_exit(dp);
++			pm_runtime_put_noidle(dev);
++		}
++	}
++
++	return pm_runtime_force_suspend(dev);
++}
++
+ static const struct dev_pm_ops msm_dp_pm_ops = {
+ 	SET_RUNTIME_PM_OPS(msm_dp_pm_runtime_suspend, msm_dp_pm_runtime_resume, NULL)
+-	SET_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
+-				pm_runtime_force_resume)
++	SET_SYSTEM_SLEEP_PM_OPS(msm_dp_pm_suspend, pm_runtime_force_resume)
+ };
+ 
+ static struct platform_driver msm_dp_display_driver = {
