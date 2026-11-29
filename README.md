@@ -230,9 +230,10 @@ provide yet; the ISO and `surface-install` set them up automatically:
   enumerator sometimes stalls half-way through reading a Device ID, and
   nothing re-arms it: the PCM runs, nothing is logged, the speakers stay
   silent until the next reboot, even though sysfs still reports both
-  amplifiers as attached. `surface-kmods` therefore builds a patched
-  `soundwire-qcom` module (set `soundwire`, installed to `updates/`, rebuilt
-  after every kernel update by the pacman hook) with three
+  amplifiers as attached. The project's kernel contains the fix from
+  7.3.1-1.6; for the unmodified linux-surface kernel `surface-kmods` builds a
+  patched `soundwire-qcom` module (set `soundwire`, installed to `updates/`,
+  rebuilt after every kernel update by the pacman hook). There are three
   [patches](airootfs/usr/share/surface/patches/soundwire-qcom): disable the
   interrupt before the clock is gated (upstream in the soundwire fixes
   branch), acknowledge attach events before handling them, and wait for the
@@ -240,8 +241,9 @@ provide yet; the ISO and `surface-install` set them up automatically:
   root cause: the clock was gated while the bus was still running. Clock
   stop stays on for all buses (first sound after an idle bus about 50 ms).
   On the 15": 700 idle/wake cycles and several suspend/resume cycles without
-  a lost amplifier or a bus error. Patches that no longer apply, or that a
-  kernel already contains, are skipped and the stock module stays.
+  a lost amplifier or a bus error. In `surface-kmods`, patches that no
+  longer apply, or that a kernel already contains, are skipped and the stock
+  module stays.
 - **Keyboard backlight:** the backlight key works on its own (the firmware
   steps through its levels). A small HID driver additionally exposes it as
   `/sys/class/leds/surface::kbd_backlight` (levels 0-12), so the desktop can

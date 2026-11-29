@@ -15,6 +15,8 @@
 #   - DisplayPort: PHY eines externen Monitors vor dem Ruhezustand
 #     herunterfahren (sonst bleibt der Monitor nach dem Aufwachen dunkel,
 #     wenn er beim Abschalten des Ausgangs ein IRQ_HPD schickt)
+#   - SoundWire (soundwire-qcom): Lautsprecherverstärker überstehen den
+#     Clock-Stop (Patches aus airootfs/usr/share/surface/patches/soundwire-qcom)
 #   - SCMI: Taktstufen nicht als Turbo markieren, wenn die Firmware keine
 #     brauchbare Dauerfrequenz meldet (sonst kein cpufreq für die Cluster 1/2)
 # Die Treiberquellen sind dieselben, die surface-kmods für das unveränderte
@@ -101,6 +103,10 @@ prepare() {
     msg2 "Applying patches..."
     patch -Np1 < "${_surface}/patches/ath12k-sl7-rfkill.patch"
     local p
+    for p in "${_surface}"/patches/soundwire-qcom/0*.patch; do
+        msg2 "  $(basename "$p")"
+        patch -Np1 < "$p"
+    done
     for p in "${srcdir}"/0*.patch; do
         msg2 "  $(basename "$p")"
         patch -Np1 < "$p"
@@ -153,7 +159,7 @@ _package() {
     # surface-kmods erkennt daran, dass die Zusatztreiber schon enthalten sind;
     # surface-firmware-xz am Eintrag firmware-zstd, dass der Kernel
     # zstd-komprimierte Firmware lädt
-    printf '%s\n' wifi touchpad kbd scmi-turbo firmware-zstd |
+    printf '%s\n' wifi touchpad kbd soundwire scmi-turbo firmware-zstd |
         install -Dm644 /dev/stdin "${modulesdir}/surface-drivers"
 
     msg2 "Installing modules..."

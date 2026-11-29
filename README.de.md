@@ -236,10 +236,11 @@ nicht mitbringt; ISO und `surface-install` richten sie automatisch ein:
   mittendrin beim Lesen einer Device-ID hängen, und nichts stößt ihn erneut
   an: das PCM läuft, es wird nichts geloggt, die Lautsprecher bleiben bis zum
   nächsten Neustart stumm, obwohl sysfs beide Verstärker weiter als
-  angeschlossen meldet. `surface-kmods` baut deshalb ein gepatchtes Modul
-  `soundwire-qcom` (Satz `soundwire`, nach `updates/` installiert, nach jedem
-  Kernel-Update vom pacman-Hook neu gebaut) mit drei
-  [Patches](airootfs/usr/share/surface/patches/soundwire-qcom): den Interrupt
+  angeschlossen meldet. Der eigene Kernel enthält die Korrektur ab
+  7.3.1-1.6; für das unveränderte linux-surface baut `surface-kmods` ein
+  gepatchtes Modul `soundwire-qcom` (Satz `soundwire`, nach `updates/`
+  installiert, nach jedem Kernel-Update vom pacman-Hook neu gebaut). Es sind
+  drei [Patches](airootfs/usr/share/surface/patches/soundwire-qcom): den Interrupt
   vor dem Abschalten des Takts sperren (upstream im fixes-Zweig von
   soundwire), Anmelde-Ereignisse vor ihrer Behandlung quittieren und vor dem
   Abschalten des Takts warten, bis der Frame-Generator steht. Letzteres ist
@@ -247,8 +248,8 @@ nicht mitbringt; ISO und `surface-install` richten sie automatisch ein:
   Clock-Stop bleibt auf allen Bussen erhalten (erster Ton nach einer
   Ruhepause etwa 50 ms). Auf dem 15": 700 Idle/Wake-Zyklen und mehrere
   Suspend/Resume-Zyklen ohne verlorenen Verstärker und ohne Busfehler.
-  Patches, die nicht mehr passen oder die ein Kernel schon enthält, werden
-  übersprungen, dann bleibt das Modul des Kernels.
+  Bei `surface-kmods` werden Patches, die nicht mehr passen oder die ein
+  Kernel schon enthält, übersprungen; dann bleibt das Modul des Kernels.
 - **Tastaturbeleuchtung:** Die Beleuchtungstaste funktioniert von sich aus
   (die Firmware schaltet ihre Stufen selbst weiter). Ein kleiner HID-Treiber
   stellt sie zusätzlich als `/sys/class/leds/surface::kbd_backlight` bereit
