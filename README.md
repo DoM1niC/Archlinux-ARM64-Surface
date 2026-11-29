@@ -589,6 +589,11 @@ Other building blocks
   [mkinitcpio-archiso](https://gitlab.archlinux.org/archlinux/mkinitcpio/mkinitcpio-archiso)
 - [Ventoy](https://github.com/ventoy/Ventoy)
 
+## Changelog
+
+What changed per ISO release, and who contributed, is listed in
+[CHANGELOG.md](CHANGELOG.md).
+
 ## Contact
 
 Questions, test reports from other devices or fixes are welcome:

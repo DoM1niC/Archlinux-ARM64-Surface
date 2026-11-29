@@ -1,0 +1,68 @@
+# Änderungen
+
+[English](CHANGELOG.md)
+
+Die wichtigsten Änderungen je ISO-Stand, neueste zuerst. Alle Einzelheiten
+stehen im Git-Verlauf.
+
+## 2026.11.29 – Kernel 7.3.1-1.6
+
+- **Lautsprecher-Aussetzer behoben (SoundWire):** Die beiden Verstärker des
+  Surface Laptop 7 verloren manchmal den Bus, wenn er aus dem Clock-Stop
+  aufwachte, und blieben dann bis zum Neustart stumm. Drei Patches für
+  `soundwire-qcom` beheben das; der Clock-Stop bleibt erhalten. Der eigene
+  Kernel enthält sie ab 7.3.1-1.6, für das unveränderte linux-surface baut
+  `surface-kmods` das Modul (Satz `soundwire`).
+  Ursachensuche, Patches und Test auf dem 15": [slaren](https://github.com/slaren)
+  ([#3](https://github.com/DoM1niC/Archlinux-ARM64-Surface/pull/3)); der erste
+  der drei Patches stammt von Oleg Keri (upstream). Auf dem 13,8" bestätigt:
+  ohne Korrektur fehlte bei 24 von 100 Weckvorgängen ein Verstärker.
+- **Externer Monitor nach dem Ruhezustand:** Ein Monitor an USB-C
+  (DisplayPort) konnte nach dem Aufwachen dunkel bleiben, bis das Kabel neu
+  eingesteckt wurde. Ein Patch für `drm/msm/dp` fährt das PHY vor dem
+  Ruhezustand herunter. Analyse, Patch und Test auf dem 15":
+  [slaren](https://github.com/slaren)
+  ([#4](https://github.com/DoM1niC/Archlinux-ARM64-Surface/pull/4)).
+  Auf dem 13,8" noch nicht mit Monitor getestet.
+
+## 2026.11.27
+
+- **Fn-Sperre:** Mit eingeschalteter Fn-Sperre meldet die Tastatur einen
+  gehaltenen Knopf, wodurch Klicks im falschen Fenster landeten. Ein
+  libinput-Quirk blendet ihn aus; `surface-install` richtet ihn ein.
+  Fehlersuche und Quirk für das 15": [slaren](https://github.com/slaren)
+  ([#2](https://github.com/DoM1niC/Archlinux-ARM64-Surface/pull/2));
+  auf das 13,8" ausgeweitet.
+
+## 2026.11.25 – Kernel 7.3.1-1.5
+
+- **Ton über DisplayPort:** Monitore an USB-C erscheinen als Ausgabegerät.
+  Die fehlenden DAI-Links stecken jetzt im Devicetree des eigenen Kernels.
+  Idee, Overlay und Test auf dem 15": [slaren](https://github.com/slaren)
+  ([#1](https://github.com/DoM1niC/Archlinux-ARM64-Surface/pull/1)); für beide
+  Größen als Kernel-Patch übernommen.
+- README: Spiele mit Box64 und Proton, Kontakt.
+
+## 2026.11.22 – Kernel 7.3.1-1.4
+
+- **Hardware-Videocodec (Iris)** auf dem Surface Laptop 7 eingeschaltet.
+- Devicetree: `gpucc` bekommt die Schienen MX und CX, sonst fiel die GPU aus,
+  sobald der Videotakt-Treiber geladen war.
+
+## 2026.11.18 – Kernel 7.3.1-1.2
+
+- **Userland:** Standard ist jetzt der aarch64-Port von Arch Linux; Arch
+  Linux ARM bleibt wählbar.
+- Der eigene Kernel lädt zstd-komprimierte Firmware; xz-Kopien gibt es nur
+  noch für Kernel, die sie brauchen.
+- WLAN-Land wird gesetzt, `fstrim.timer` eingeschaltet.
+
+## Dank
+
+- [slaren](https://github.com/slaren) für die Pull Requests #1 bis #4
+  (DisplayPort-Ton, Fn-Sperre, Lautsprecher-Aussetzer, Monitor nach dem
+  Ruhezustand) samt gründlicher Tests auf dem 15"-Modell.
+- Oleg Keri für den SoundWire-Patch „disable the interrupt before gating the
+  clock“.
+- [linux-surface](https://github.com/linux-surface) (Maximilian Luz) für
+  Kernel und Pakete, auf denen dieses Projekt aufbaut.

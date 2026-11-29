@@ -603,6 +603,11 @@ Weitere Bausteine
   [mkinitcpio-archiso](https://gitlab.archlinux.org/archlinux/mkinitcpio/mkinitcpio-archiso)
 - [Ventoy](https://github.com/ventoy/Ventoy)
 
+## Änderungen
+
+Was sich je ISO-Stand geändert hat und wer dazu beigetragen hat, steht in
+[CHANGELOG.de.md](CHANGELOG.de.md).
+
 ## Kontakt
 
 Fragen, Testberichte von anderen Geräten oder Korrekturen sind willkommen:
