@@ -306,6 +306,10 @@ install -Dm755 -t "$target/usr/local/bin" /usr/local/bin/surface-bt-addr \
     /usr/local/bin/surface-kmods /usr/local/bin/surface-dtb-update /usr/local/bin/surface-kernel-update \
     /usr/local/bin/surface-uki /usr/local/bin/surface-secureboot
 install -Dm644 -t "$target/etc/systemd/system" "$SHARE/target/etc/systemd/system/surface-bt-addr.service"
+# iio-sensor-proxy (von GNOME gestartet) hält sonst das Ausschalten kurz nach
+# dem Start bis zu 90 s auf
+install -Dm644 -t "$target/etc/systemd/system/iio-sensor-proxy.service.d" \
+    "$SHARE/target/etc/systemd/system/iio-sensor-proxy.service.d/stop-timeout.conf"
 arch-chroot "$target" systemctl enable bluetooth.service surface-bt-addr.service
 install -Dm644 "$SHARE/overlays.conf" "$target/usr/share/surface/overlays.conf"
 cp -r "$SHARE/patches" "$SHARE/kmods" "$SHARE/overlays" "$target/usr/share/surface/"
