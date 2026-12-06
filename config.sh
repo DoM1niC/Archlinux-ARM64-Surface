@@ -86,9 +86,13 @@ WITH_SL7_KMODS="${WITH_SL7_KMODS:-1}"
 # im Userland-Repository gibt, kommen weiter von dort.
 WITH_IPTSD="${WITH_IPTSD:-1}"
 OMARCHY_REPO="${OMARCHY_REPO:-https://pkgs.omarchy.org/edge/\$arch}"
-# Signaturschlüssel "Omarchy <pkgs@omarchy.org>"; der Build bricht ab, wenn das
-# Paket omarchy-keyring einen anderen enthält.
-OMARCHY_KEY_FPR="40DFB630FF42BCFFB047046CF0134EE680CAC571"
+# Signaturschlüssel von Omarchy (Fingerabdrücke, durch Leerzeichen getrennt);
+# der Build bricht ab, wenn das Paket omarchy-keyring nicht genau diese enthält.
+#   40DF…C571  "Omarchy <pkgs@omarchy.org>" (2025)
+#   0C37…6132  "Omarchy Package Signing Key (2026) <pkgs@omarchy.org>", seit
+#              omarchy-keyring 20261203; dieses Paket ist mit dem ersten
+#              Schlüssel signiert
+OMARCHY_KEY_FPR="40DFB630FF42BCFFB047046CF0134EE680CAC571 0C370F6E842C95CE724A651F8421F6BC798B6132"
 
 # --- Kompression -------------------------------------------------------------
 # Der linux-surface-Kernel kann SquashFS nur mit xz, lz4, lzo oder zlib lesen (kein zstd).

@@ -188,10 +188,16 @@ setup_omarchy_repo() {
     fprs="$(GNUPGHOME="$tmp" gpg --batch --with-colons --show-keys \
         "$tmp/usr/share/pacman/keyrings/omarchy.gpg" 2>/dev/null \
         | awk -F: '$1 == "pub" { p = 1; next } p && $1 == "fpr" { print $10; p = 0 }')"
-    [[ "$fprs" == "$OMARCHY_KEY_FPR" ]] \
-        || die "Unerwarteter Omarchy-Schlüssel ($fprs), erwartet $OMARCHY_KEY_FPR."
+    # genau die festgelegten Schlüssel, Reihenfolge egal
+    local got want fpr
+    got="$(sort <<< "$fprs" | xargs)"
+    want="$(tr ' ' '\n' <<< "$OMARCHY_KEY_FPR" | sort | xargs)"
+    [[ -n "$got" && "$got" == "$want" ]] \
+        || die "Unerwartete Omarchy-Schlüssel ($got), erwartet $want."
     pacman-key --add "$tmp/usr/share/pacman/keyrings/omarchy.gpg" >/dev/null 2>&1
-    pacman-key --lsign-key "$OMARCHY_KEY_FPR" >/dev/null 2>&1
+    for fpr in $OMARCHY_KEY_FPR; do
+        pacman-key --lsign-key "$fpr" >/dev/null 2>&1
+    done
     rm -rf "$tmp"
 
     cat >> "$PACCONF" <<EOF
