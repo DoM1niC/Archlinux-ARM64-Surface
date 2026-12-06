@@ -54,6 +54,8 @@ bluez-utils
 
 # Touchpad/Touchscreen (Surface Laptop 7); iptsd kommt aus dem lokalen Repo
 i2c-tools
+# für surface-pos-events (gibt das Touchpad des Surface Laptop 7 frei)
+python
 
 # Hardware-Diagnose
 usbutils

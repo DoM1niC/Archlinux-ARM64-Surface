@@ -5,6 +5,20 @@
 The main changes per ISO release, newest first. The git history has all the
 details.
 
+## 2026.12.06
+
+- **Dead touchpad after a flat battery (Surface Laptop 7):** when the battery
+  ran flat in standby, the touchpad stayed dead across reboots, in the UEFI
+  too, until Windows was booted once. The embedded controller keeps it off
+  after a posture change (lid closed → laptop) until a host has subscribed to
+  its posture events. The new `surface-pos-events` service does that at every
+  boot, like Windows. Cause found by
+  [ItsLucas](https://github.com/ItsLucas/surface-laptop-7-ubuntu-kernel/commit/004e91d1e125ebdc0547673a3414395b2cdb7e61)
+  (15"); confirmed on the 13.8" with a dead touchpad.
+- **Shutdown hung for up to 90 s:** `iio-sensor-proxy` does not react to
+  being stopped in the first minutes after boot; a shutdown or reboot in that
+  time waited with the screen lit. The service is now stopped after 3 s.
+
 ## 2026.11.29 – kernel 7.3.1-1.6
 
 - **Speaker dropouts fixed (SoundWire):** the two amplifiers of the Surface

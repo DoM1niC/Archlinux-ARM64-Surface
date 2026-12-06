@@ -142,6 +142,16 @@ nicht mitbringt; ISO und `surface-install` richten sie automatisch ein:
   macht); ISO und installiertes System binden es als letztes Repository ein,
   es kann also keine Pakete des Userlands ersetzen, und `pacman -Syu`
   hält iptsd aktuell und gegen neue Bibliotheken gebaut.
+- **Touchpad-Freigabe:** Der Embedded Controller (SAM) sperrt das Touchpad
+  nach einem Lagewechsel (Deckel zu → Laptop), bis ein Betriebssystem seine
+  Lage-Ereignisse abonniert und den Wechsel abgeholt hat. Windows tut das bei
+  jedem Start; bekam Linux einen Wechsel nicht mit (etwa weil der Akku im
+  Standby leer lief), blieb das Touchpad über Neustarts hinweg tot, auch im
+  UEFI, bis Windows einmal gestartet wurde. Der Dienst `surface-pos-events`
+  abonniert die Ereignisse bei jedem Start. Die Ursache hat
+  [ItsLucas](https://github.com/ItsLucas/surface-laptop-7-ubuntu-kernel/commit/004e91d1e125ebdc0547673a3414395b2cdb7e61)
+  auf dem 15" gefunden; auf dem 13,8" bestätigt (totes Touchpad lief sofort
+  wieder).
 - **Bluetooth:** Der Controller hat unter Linux keine Adresse und taucht in
   BlueZ nicht auf; `surface-bt-addr` vergibt beim Start eine feste.
 - **WLAN-Land:** Ohne Regulierungsdomäne braucht das Verbinden nach dem Start

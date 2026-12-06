@@ -5,6 +5,21 @@
 Die wichtigsten Änderungen je ISO-Stand, neueste zuerst. Alle Einzelheiten
 stehen im Git-Verlauf.
 
+## 2026.12.06
+
+- **Totes Touchpad nach leerem Akku (Surface Laptop 7):** Lief der Akku im
+  Standby leer, blieb das Touchpad danach über Neustarts hinweg tot, auch im
+  UEFI, bis Windows einmal gestartet wurde. Der Embedded Controller sperrt es
+  nach einem Lagewechsel (Deckel zu → Laptop), bis ein Betriebssystem seine
+  Lage-Ereignisse abonniert hat. Der neue Dienst `surface-pos-events` tut das
+  bei jedem Start, wie Windows. Ursache gefunden von
+  [ItsLucas](https://github.com/ItsLucas/surface-laptop-7-ubuntu-kernel/commit/004e91d1e125ebdc0547673a3414395b2cdb7e61)
+  (15"); auf dem 13,8" am toten Touchpad bestätigt.
+- **Ausschalten hing bis zu 90 s:** `iio-sensor-proxy` reagiert in den ersten
+  Minuten nach dem Start nicht aufs Beenden; Ausschalten oder Neustarten in
+  dieser Zeit wartete mit leuchtendem Bildschirm. Der Dienst wird jetzt nach
+  3 s beendet.
+
 ## 2026.11.29 – Kernel 7.3.1-1.6
 
 - **Lautsprecher-Aussetzer behoben (SoundWire):** Die beiden Verstärker des

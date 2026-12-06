@@ -1,0 +1,14 @@
+[Unit]
+Description=Lage-Ereignisse des Embedded Controllers abonnieren (gibt das Touchpad frei) / subscribe to SAM posture events (releases the touchpad)
+# nur Surface Laptop 7 / Surface Laptop 7 only
+ConditionFirmware=|device-tree-compatible(microsoft,romulus13)
+ConditionFirmware=|device-tree-compatible(microsoft,romulus15)
+
+[Service]
+ExecStartPre=/usr/bin/modprobe surface_aggregator_cdev
+ExecStart=/usr/local/bin/surface-pos-events
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

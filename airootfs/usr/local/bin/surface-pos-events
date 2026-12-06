@@ -1,0 +1,77 @@
+#!/usr/bin/python3
+"""Abonniert die Lage-Ereignisse (POS) des Embedded Controllers.
+Subscribes to the embedded controller's posture (POS) events.
+
+Der Embedded Controller (SAM) des Surface Laptop 7 sperrt das Touchpad nach
+einem Lagewechsel (Deckel zu -> Laptop), bis ein Betriebssystem die
+POS-Ereignisse eingeschaltet und den Wechsel abgeholt hat. Windows tut das bei
+jedem Start. Bekommt Linux einen solchen Wechsel nicht mit, etwa weil der Akku
+im Standby leer läuft, bleibt das Touchpad über Neustarts hinweg tot, auch im
+UEFI. Dieses Programm schaltet die Ereignisse über /dev/surface/aggregator ein
+und hält sie eingeschaltet; ein aufgestauter Wechsel kommt sofort an und das
+Touchpad läuft wieder.
+
+After a posture change (lid closed -> laptop) the SAM of the Surface Laptop 7
+keeps the touchpad off until a host has enabled POS events and taken the
+change. Windows does so at every boot. If Linux misses such a change, e.g.
+because the battery runs flat in standby, the touchpad stays dead across
+reboots, in the UEFI too. This program enables the events through
+/dev/surface/aggregator and keeps them enabled; a pending change arrives at
+once and the touchpad works again.
+
+Anfrage wie Windows / same request as Windows: TC 0x01, CID 0x0b, Ereignis
+TC 0x26. Gefunden von / found by ItsLucas
+(github.com/ItsLucas/surface-laptop-7-ubuntu-kernel, Commit 004e91d1).
+"""
+import fcntl
+import os
+import struct
+import sys
+import time
+
+DEV = "/dev/surface/aggregator"
+
+# include/uapi/linux/surface_aggregator/cdev.h
+SSAM_CDEV_NOTIF_REGISTER = 0x4005A502  # _IOW(0xA5, 2, struct ssam_cdev_notifier_desc)
+SSAM_CDEV_EVENT_ENABLE = 0x4007A504    # _IOW(0xA5, 4, struct ssam_cdev_event_desc)
+
+TC_SAM = 0x01
+TC_POS = 0x26
+SSAM_EVENT_SEQUENCED = 0x01
+
+STATES = {2: "Deckel zu / lid closed", 3: "Laptop"}
+
+
+def main():
+    for _ in range(40):  # das Modul legt das Gerät erst an / the module creates the node
+        if os.path.exists(DEV):
+            break
+        time.sleep(0.25)
+    fd = os.open(DEV, os.O_RDWR)
+
+    # struct ssam_cdev_notifier_desc { s32 priority; u8 target_category; }
+    fcntl.ioctl(fd, SSAM_CDEV_NOTIF_REGISTER, struct.pack("<iB", 1, TC_POS))
+    # struct ssam_cdev_event_desc { reg { tc, tid, cid_enable, cid_disable }, id { tc, instance }, flags }
+    fcntl.ioctl(fd, SSAM_CDEV_EVENT_ENABLE,
+                struct.pack("<BBBBBBB", TC_SAM, 0x01, 0x0b, 0x0c, TC_POS, 0x00, SSAM_EVENT_SEQUENCED))
+    print("POS-Ereignisse eingeschaltet / POS events enabled", flush=True)
+
+    while True:
+        # struct ssam_cdev_event { u8 tc, tid, cid, iid; u16 length; u8 data[]; }
+        ev = os.read(fd, 4096)
+        if len(ev) < 6:
+            continue
+        data = ev[6:6 + struct.unpack_from("<H", ev, 4)[0]]
+        if ev[0] == TC_POS and len(data) >= 12:
+            source, old, new = struct.unpack_from("<III", data)
+            print("Lage / posture: Quelle / source %d: %s -> %s"
+                  % (source, STATES.get(old, old), STATES.get(new, new)), flush=True)
+        else:
+            print("Ereignis / event: %s" % ev.hex(" "), flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except OSError as e:
+        sys.exit("surface-pos-events: %s" % e)

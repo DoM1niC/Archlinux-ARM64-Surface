@@ -142,6 +142,15 @@ provide yet; the ISO and `surface-install` set them up automatically:
   click); ISO and installed system add it as the last repository, so it
   cannot replace packages of the userland, and `pacman -Syu` keeps iptsd
   current and rebuilt against new libraries.
+- **Touchpad release:** after a posture change (lid closed → laptop) the
+  embedded controller (SAM) keeps the touchpad off until a host has
+  subscribed to its posture events and taken the change. Windows does so at
+  every boot; when Linux missed a change (e.g. because the battery ran flat
+  in standby), the touchpad stayed dead across reboots, in the UEFI too,
+  until Windows was booted once. The `surface-pos-events` service subscribes
+  to the events at every boot. The cause was found by
+  [ItsLucas](https://github.com/ItsLucas/surface-laptop-7-ubuntu-kernel/commit/004e91d1e125ebdc0547673a3414395b2cdb7e61)
+  on the 15"; confirmed on the 13.8" (a dead touchpad worked again at once).
 - **Bluetooth:** the controller has no address under Linux and does not show
   up in BlueZ; `surface-bt-addr` assigns a stable one at boot.
 - **Wi-Fi country:** without a regulatory domain, connecting takes 20–30 s

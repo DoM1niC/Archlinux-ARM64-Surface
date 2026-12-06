@@ -197,6 +197,8 @@ grep -q '^\[surface-kernel\]' /etc/pacman.conf && own_kernel=1
 # dem Live-System).
 if [[ -n "$overlays" ]] && grep -q "^\[omarchy\]" /etc/pacman.conf; then
     pkgs+=(omarchy-keyring iptsd)
+    # surface-pos-events (gibt das Touchpad frei) ist ein Python-Programm
+    pkgs+=(python)
 fi
 pkgs+=("${extra_pkgs[@]}")
 
@@ -365,6 +367,14 @@ if [[ " ${pkgs[*]} " == *" iptsd "* ]]; then
         "$SHARE/target/etc/systemd/system/surface-touch-resume.service"
     arch-chroot "$target" systemctl enable surface-touch-resume.service
     arch-chroot "$target" systemctl mask iptsd-romulus15-resume.service
+    # Der Embedded Controller sperrt das Touchpad nach einem Lagewechsel, den
+    # kein Betriebssystem abgeholt hat (z. B. Akku im Standby leer), auch über
+    # Neustarts; der Dienst abonniert die Lage-Ereignisse wie Windows und gibt
+    # es damit frei. Nur Surface Laptop 7 (Bedingung in der Unit).
+    install -Dm755 /usr/local/bin/surface-pos-events "$target/usr/local/bin/surface-pos-events"
+    install -Dm644 -t "$target/etc/systemd/system" \
+        "$SHARE/target/etc/systemd/system/surface-pos-events.service"
+    arch-chroot "$target" systemctl enable surface-pos-events.service
 fi
 if (( needs_kmods )) || [[ -n "$overlays" ]]; then
     install -Dm644 "$SHARE/target/etc/pacman.d/hooks/95-surface-kernel.hook" \
