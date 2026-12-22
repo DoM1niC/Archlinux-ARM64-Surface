@@ -5,11 +5,17 @@
 Die wichtigsten Änderungen je ISO-Stand, neueste zuerst. Alle Einzelheiten
 stehen im Git-Verlauf.
 
-## 2026.12.22
+## 2026.12.22 – Kernel 7.3.10-2.1
 
+- **Kernel 7.3.10:** Der eigene Kernel baut jetzt auf linux-surface 7.3.10-2
+  auf. Dessen neuer `spi-hid`-Treiber (Surface Pro X) bleibt daneben erhalten,
+  der für den Laptop 7 heißt `spi-hid-qspi`. Auf dem 13,8" meldet der
+  GPU-Treiber beim Start „Mx Level 432 not found in the RPMh list“; die GPU
+  erreicht trotzdem ihren vollen Takt.
 - **Schnellerer Start (Surface Laptop 7):** Der Touch-Treiber wartete beim
   Laden für Touchpad und Touchscreen je gut 2 s, und das Initramfs wartete mit.
-  Das Hochfahren der beiden Geräte läuft jetzt im Hintergrund. Außerdem: Längen
+  Das Hochfahren der beiden Geräte läuft jetzt im Hintergrund; auf dem 13,8"
+  dauert der Start noch 15,6 s statt 22,0 s. Außerdem: Längen
   in Eingabeberichten werden geprüft, und beim Entladen laufen keine Befehle
   mehr gegen das ausgeschaltete Gerät ins Leere.
 - **Fehlender CPU-Kern wurde nicht immer erkannt:** Auf Geräten mit 10 Kernen

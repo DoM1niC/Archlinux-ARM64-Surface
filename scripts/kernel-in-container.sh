@@ -50,6 +50,10 @@ COMPRESSZST=(zstd -c -T0 -19 -)
 PACKAGER="Arch Linux ARM64 for Surface <https://git.3dns.eu/dom1nic/archlinux_arm64_surface>"
 EOF
 
+# Diese beiden heißen bei jedem Quellstand gleich; aus dem Cache käme sonst die
+# Fassung des vorigen Kernels, und die Prüfsumme passt nicht.
+rm -f /srcdest/base.config /srcdest/surface.config
+
 cd /build/pkg
 as_builder env \
     SURFACE_SHARE=/project/airootfs/usr/share/surface \

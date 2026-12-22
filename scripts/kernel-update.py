@@ -192,19 +192,21 @@ def main():
 
     tarball = f"linux-surface-{refs['_ref_ksource']}.tar.gz"
     print(f"==> lade Kernel-Quellen ({tarball})")
-    sums = [
-        download(f"https://github.com/linux-surface/kernel/archive/{refs['_ref_ksource']}.tar.gz",
-                 os.path.join(srcdest, tarball)),
-        hashlib.sha256(fetch("https://raw.githubusercontent.com/archlinuxarm/PKGBUILDs/"
-                             f"{refs['_ref_config_base']}/core/linux-aarch64/config")).hexdigest(),
-        hashlib.sha256(fetch("https://raw.githubusercontent.com/qzed/aarch64-kernel-configs/"
-                             f"{refs['_ref_config_surface']}/fragments/spx.config")).hexdigest(),
-        sha_file(os.path.join(pkgdir, "overrides.config")),
-        "SKIP",
-        sha_file(os.path.join(pkgdir, "linux-surface.preset")),
-        "SKIP",
-        "SKIP",
-    ]
+    # Prüfsummen nach dem Dateinamen in source=(); alles andere sind eigene
+    # Dateien aus kernel/ (Patches, surface-extra.config) und bleibt "SKIP".
+    known = {
+        "linux-surface-${_ref_ksource}.tar.gz":
+            download(f"https://github.com/linux-surface/kernel/archive/{refs['_ref_ksource']}.tar.gz",
+                     os.path.join(srcdest, tarball)),
+        "base.config":
+            hashlib.sha256(fetch("https://raw.githubusercontent.com/archlinuxarm/PKGBUILDs/"
+                                 f"{refs['_ref_config_base']}/core/linux-aarch64/config")).hexdigest(),
+        "surface.config":
+            hashlib.sha256(fetch("https://raw.githubusercontent.com/qzed/aarch64-kernel-configs/"
+                                 f"{refs['_ref_config_surface']}/fragments/spx.config")).hexdigest(),
+        "overrides.config": sha_file(os.path.join(pkgdir, "overrides.config")),
+        "linux-surface.preset": sha_file(os.path.join(pkgdir, "linux-surface.preset")),
+    }
 
     path = os.path.join(pkgdir, "PKGBUILD")
     with open(path) as f:
@@ -215,9 +217,10 @@ def main():
     text = re.sub(r'^pkgrel=.*$', f'pkgrel="${{_surfacerel}}.{rev}"       # .N = eigene Revision', text, count=1, flags=re.M)
     for k, v in refs.items():
         text = set_var(text, k, v)
-    old = pkgbuild_array(text, "sha256sums")
-    if len(old) != len(sums):
-        die(f"sha256sums in kernel/PKGBUILD hat {len(old)} Einträge, erwartet {len(sums)}")
+    names = [s.strip("\"'").split("::")[0] for s in pkgbuild_array(text, "source")]
+    if absent := known.keys() - set(names):
+        die("source in kernel/PKGBUILD enthält nicht: " + ", ".join(sorted(absent)))
+    sums = [known.get(name, "SKIP") for name in names]
     block = "sha256sums=(" + "\n            ".join(f"'{s}'" for s in sums) + ")"
     text = re.sub(r"^sha256sums=\(.*?\)", lambda _: block, text, count=1, flags=re.M | re.S)
     with open(path, "w") as f:

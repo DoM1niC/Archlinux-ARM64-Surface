@@ -1,21 +1,19 @@
-From f069675289f46f91dbc6dc35dc8c054aa1567dc6 Mon Sep 17 00:00:00 2001
 From: surface <surface@localhost>
-Date: Mon, 16 Nov 2026 21:14:33 +0100
-Subject: [PATCH 1/2] Kconfig/Makefile entries for the Surface Laptop 7 drivers
+Subject: [PATCH] Kconfig/Makefile entries for the Surface Laptop 7 drivers
 
 ---
- drivers/hid/Kconfig          |  8 ++++++++
- drivers/hid/Makefile         |  1 +
- drivers/hid/spi-hid/Makefile |  3 +--
- drivers/spi/Kconfig          | 11 +++++++++++
- drivers/spi/Makefile         |  1 +
- 5 files changed, 22 insertions(+), 2 deletions(-)
+ drivers/hid/Kconfig               | 19 +++++++++++++++++++
+ drivers/hid/Makefile              |  2 ++
+ drivers/hid/spi-hid-qspi/Makefile |  3 +++
+ drivers/spi/Kconfig               | 11 +++++++++++
+ drivers/spi/Makefile              |  1 +
+ 5 files changed, 36 insertions(+)
 
 diff --git a/drivers/hid/Kconfig b/drivers/hid/Kconfig
-index 17a423018..b16379980 100644
+index 17a4230..683641c 100644
 --- a/drivers/hid/Kconfig
 +++ b/drivers/hid/Kconfig
-@@ -1184,6 +1184,14 @@ config SONY_FF
+@@ -1184,6 +1184,25 @@ config SONY_FF
  	Say Y here if you have a Sony PS2/3/4 accessory and want to enable
  	force feedback support for it.
  
@@ -27,35 +25,44 @@ index 17a423018..b16379980 100644
 +	  045E:006C behind the Surface Aggregator) as the LED device
 +	  surface::kbd_backlight.
 +
++config SPI_HID_QSPI
++	tristate "HID over SPI (HIDSPI v3) on a QSPI bus"
++	depends on SPI_MASTER && OF
++	help
++	  Transport driver for the touchpad and touchscreen of the Surface
++	  Laptop 7 ("hid-over-spi" behind SPI_QCOM_GENI_QSPI). Independent of
++	  the drivers in drivers/hid/spi-hid.
++
++	  This driver can also be built as a module.  If so, the module
++	  will be called spi-hid-qspi.
++
  config HID_SPEEDLINK
  	tristate "Speedlink VAD Cezanne mouse support"
  	help
 diff --git a/drivers/hid/Makefile b/drivers/hid/Makefile
-index 43dca9b36..09a700c2b 100644
+index b5a7ef7..d663d1f 100644
 --- a/drivers/hid/Makefile
 +++ b/drivers/hid/Makefile
-@@ -135,6 +135,7 @@ obj-$(CONFIG_HID_SIGMAMICRO)	+= hid-sigmamicro.o
+@@ -135,6 +135,8 @@ obj-$(CONFIG_HID_SIGMAMICRO)	+= hid-sigmamicro.o
  obj-$(CONFIG_HID_SMARTJOYPLUS)	+= hid-sjoy.o
  obj-$(CONFIG_HID_SONY)		+= hid-sony.o
  obj-$(CONFIG_HID_SPEEDLINK)	+= hid-speedlink.o
 +obj-$(CONFIG_HID_SURFACE_KBD_BACKLIGHT)	+= hid-surface-kbd-backlight.o
++obj-$(CONFIG_SPI_HID_QSPI)	+= spi-hid-qspi/
  obj-$(CONFIG_HID_STEAM)		+= hid-steam.o
  obj-$(CONFIG_HID_STEELSERIES)	+= hid-steelseries.o hid-steelseries-arctis.o
  obj-$(CONFIG_HID_SUNPLUS)	+= hid-sunplus.o
-diff --git a/drivers/hid/spi-hid/Makefile b/drivers/hid/spi-hid/Makefile
-index a605c95e4..83e70547f 100644
---- a/drivers/hid/spi-hid/Makefile
-+++ b/drivers/hid/spi-hid/Makefile
-@@ -7,6 +7,5 @@
- #
- # Makefile for the SPI input drivers
- #
--CFLAGS_trace.o = -I$(src)
- obj-$(CONFIG_SPI_HID)	+= spi-hid.o
--spi-hid-objs := spi-hid-core.o trace.o
-+spi-hid-objs := spi-hid-core.o
+diff --git a/drivers/hid/spi-hid-qspi/Makefile b/drivers/hid/spi-hid-qspi/Makefile
+new file mode 100644
+index 0000000..eac113f
+--- /dev/null
++++ b/drivers/hid/spi-hid-qspi/Makefile
+@@ -0,0 +1,3 @@
++# SPDX-License-Identifier: GPL-2.0-only
++obj-$(CONFIG_SPI_HID_QSPI)	+= spi-hid-qspi.o
++spi-hid-qspi-y			:= spi-hid-core.o
 diff --git a/drivers/spi/Kconfig b/drivers/spi/Kconfig
-index a0f37e2df..920dc47a8 100644
+index a0f37e2..920dc47 100644
 --- a/drivers/spi/Kconfig
 +++ b/drivers/spi/Kconfig
 @@ -1022,6 +1022,17 @@ config SPI_QCOM_GENI
@@ -77,7 +84,7 @@ index a0f37e2df..920dc47a8 100644
  	tristate "Samsung S3C64XX/Exynos SoC series type SPI"
  	depends on (PLAT_SAMSUNG || ARCH_S5PV210 || ARCH_EXYNOS || COMPILE_TEST)
 diff --git a/drivers/spi/Makefile b/drivers/spi/Makefile
-index a18814fbd..a482db9b9 100644
+index a18814f..a482db9 100644
 --- a/drivers/spi/Makefile
 +++ b/drivers/spi/Makefile
 @@ -123,6 +123,7 @@ spi-pxa2xx-core-y			:= spi-pxa2xx.o spi-pxa2xx-dma.o

@@ -5,11 +5,17 @@
 The main changes per ISO release, newest first. The git history has all the
 details.
 
-## 2026.12.22
+## 2026.12.22 – Kernel 7.3.10-2.1
 
+- **Kernel 7.3.10:** Our kernel is now based on linux-surface 7.3.10-2. Its new
+  `spi-hid` driver (Surface Pro X) stays available next to ours for the
+  Laptop 7, which is called `spi-hid-qspi`. On the 13.8" the GPU driver logs
+  "Mx Level 432 not found in the RPMh list" at boot; the GPU still reaches its
+  full clock.
 - **Faster boot (Surface Laptop 7):** The touch driver waited a good 2 s each
   for the touchpad and the touchscreen while loading, and the initramfs waited
-  with it. Both devices are now brought up in the background. Also: lengths in
+  with it. Both devices are now brought up in the background; booting the 13.8"
+  takes 15.6 s instead of 22.0 s. Also: lengths in
   input reports are checked, and unloading no longer sends commands to a device
   that is already switched off.
 - **A missing CPU core was not always detected:** On devices with 10 cores
