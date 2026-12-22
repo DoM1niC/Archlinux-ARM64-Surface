@@ -1,0 +1,43 @@
+#!/bin/bash
+# Gibt der WLAN-Schnittstelle $1 ihre echte Hardware-Adresse (aufgerufen von
+# 70-surface-wifi-addr.rules, bevor NetworkManager sie übernimmt).
+# Gives the Wi-Fi interface $1 its real hardware address (run by
+# 70-surface-wifi-addr.rules before NetworkManager takes the interface).
+#
+# Die WLAN-Firmware der Snapdragon-Geräte kennt die Adresse nicht und meldet
+# bei jedem Start eine andere aus dem Platzhalterbereich 00:03:7f von Atheros;
+# im Router taucht das Gerät dann ständig neu auf. Die Basisadresse steht in
+# der UEFI-Variable MacAddressEmulationAddress; Windows gibt dem WLAN die Basis
+# minus 2 und Bluetooth die Basis minus 1 (auf einem Surface Laptop 7 13,8" mit
+# der Windows-Registry verglichen, siehe auch
+# https://github.com/linux-surface/linux-surface/issues/2428). Fehlt die
+# Variable, entsteht eine feste Adresse aus /etc/machine-id. Eine eigene lässt
+# sich in /etc/surface/wifi-addr hinterlegen. Echte Adressen bleiben unberührt.
+set -u
+
+iface="${1:?Schnittstelle fehlt / interface missing}"
+[[ "$(cat "/sys/class/net/$iface/address" 2>/dev/null)" == 00:03:7f:* ]] || exit 0
+
+hex="$(cat /etc/surface/wifi-addr 2>/dev/null | tr -d ' :\n-')"
+if [[ ! "$hex" =~ ^[0-9a-fA-F]{12}$ ]]; then
+    hex=""
+    for v in /sys/firmware/efi/efivars/MacAddressEmulationAddress-*; do
+        [[ -r "$v" ]] || continue
+        # Die ersten 4 Bytes sind die Attribute der Variable.
+        base="$(od -An -v -tx1 -j4 -N6 "$v" | tr -d ' \n')"
+        [[ "$base" =~ ^[0-9a-f]{12}$ ]] && (( 16#$base > 2 )) || continue
+        hex="$(printf '%012x' $(( 16#$base - 2 )))"
+    done
+fi
+if [[ -z "$hex" && -s /etc/machine-id ]]; then
+    h="$( { cat /etc/machine-id; echo wlan; } | sha256sum | cut -c1-12)"
+    # lokal verwaltete Unicast-Adresse
+    hex="$(printf '%02x' $(( (0x${h:0:2} & 0xFE) | 0x02 )))${h:2}"
+fi
+# Keine Gruppenadressen
+[[ -n "$hex" ]] && (( (0x${hex:0:2} & 1) == 0 )) || exit 0
+hex="${hex,,}"
+addr="${hex:0:2}:${hex:2:2}:${hex:4:2}:${hex:6:2}:${hex:8:2}:${hex:10:2}"
+# Eine zweite WLAN-Schnittstelle (z. B. Hotspot) darf sie nicht auch bekommen
+grep -qxF "$addr" /sys/class/net/*/address 2>/dev/null && exit 0
+exec ip link set dev "$iface" address "$addr"

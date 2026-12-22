@@ -5,7 +5,7 @@
 The main changes per ISO release, newest first. The git history has all the
 details.
 
-## 2026.12.22 – Kernel 7.3.10-2.1
+## 2026.12.22 – Kernel 7.3.10-2.3
 
 - **Kernel 7.3.10:** Our kernel is now based on linux-surface 7.3.10-2. Its new
   `spi-hid` driver (Surface Pro X) stays available next to ours for the
@@ -18,6 +18,21 @@ details.
   takes 15.6 s instead of 22.0 s. Also: lengths in
   input reports are checked, and unloading no longer sends commands to a device
   that is already switched off.
+- **Interconnects were stuck at their highest level (Surface Laptop 7):** the
+  crypto engine, which has no driver, kept the kernel from scaling down memory
+  and the internal data paths. It is now disabled in the devicetree.
+- **Stable Wi-Fi address:** Wi-Fi got a new MAC address from a placeholder
+  range at every boot. `surface-wifi-addr` now sets the real hardware address
+  from the UEFI, the same one Windows uses.
+- **The Wi-Fi country now takes effect:** `surface-wifi-country` had no effect
+  so far because a kernel option was missing and the driver dropped the request
+  silently.
+- **Also in the kernel:** the display of the 13.8" is listed (no more warning
+  at boot), eight temperature sensors get their ADC driver, MGLRU and huge
+  pages (madvise) are on, `DEBUG_PREEMPT` is off.
+- **Installed system:** `rtkit` gives PipeWire and the desktop real-time
+  priority, the device shuts down at 5 % battery instead of 2 %, and the
+  systemd-boot menu waits 1 s instead of 3 s.
 - **A missing CPU core was not always detected:** On devices with 10 cores
   `surface-install` could miss the message in the kernel log.
 - **`surface-firmware-xz`** deleted firmware that only existed as `.xz` on its

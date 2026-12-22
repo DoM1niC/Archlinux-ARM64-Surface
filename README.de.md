@@ -154,10 +154,33 @@ nicht mitbringt; ISO und `surface-install` richten sie automatisch ein:
   wieder).
 - **Bluetooth:** Der Controller hat unter Linux keine Adresse und taucht in
   BlueZ nicht auf; `surface-bt-addr` vergibt beim Start eine feste.
+- **WLAN-Adresse:** Die Firmware des WLAN-Chips kennt ihre Hardware-Adresse
+  unter Linux nicht und meldet bei jedem Start eine andere aus dem
+  Platzhalterbereich `00:03:7f`; im Router taucht das Gerät dann immer wieder
+  neu auf. `surface-wifi-addr` setzt über eine udev-Regel dieselbe Adresse wie
+  Windows: die Basisadresse aus der UEFI-Variable `MacAddressEmulationAddress`
+  minus 2 (auf dem 13,8" mit der Windows-Registry verglichen; siehe auch
+  [linux-surface#2428](https://github.com/linux-surface/linux-surface/issues/2428)).
+  Eine eigene lässt sich in `/etc/surface/wifi-addr` hinterlegen.
 - **WLAN-Land:** Ohne Regulierungsdomäne braucht das Verbinden nach dem Start
   und nach jedem Aufwachen 20–30 s länger. `surface-wifi-country` setzt das
   Land aus `/etc/conf.d/wireless-regdom`; bei deutscher Sprache trägt
-  `surface-install` dort `DE` ein, sonst bitte selbst einstellen.
+  `surface-install` dort `DE` ein, sonst bitte selbst einstellen. Der Treiber
+  ath12k beachtet diese Angabe nur, wenn der Kernel mit
+  `CONFIG_ATH_REG_DYNAMIC_USER_REG_HINTS` gebaut ist (eigener Kernel ab
+  7.3.10-2.3); sonst verwirft er sie ohne Meldung. Das eingestellte Land muss
+  zum Aufenthaltsort passen, auf Reisen also bitte anpassen.
+- **Datenwege auf höchster Stufe:** Der Kernel hält alle internen Datenwege
+  samt Arbeitsspeicher auf der höchsten Bandbreite, bis jedes Gerät im
+  Devicetree einen Treiber hat. Die Krypto-Einheit bekommt nie einen (er ist
+  im Kernel als defekt markiert), deshalb blieben auf dem Laptop 7 76 von 152
+  Knoten dauerhaft oben, auch im Standby. Ein
+  [Patch](kernel/0006-arm64-dts-qcom-hamoa-disable-the-crypto-engine.patch)
+  im eigenen Kernel (ab 7.3.10-2.3) schaltet sie im Devicetree ab. Im wachen
+  Leerlauf ändert das den Verbrauch nicht messbar. Der PCIe-Anschluss des
+  Kartenlesers bleibt auch beim 13,8" an, obwohl dort nichts angeschlossen
+  ist: Ohne ihn fiel bei 3 von 4 Starts der USB-Controller `a400000` aus, und
+  das Display blieb 16 s dunkel.
 - **Frontkamera:** Im Devicetree fehlen das Kamera-Subsystem (CAMSS) und die
   CCI-Busse. Ein Overlay ergänzt sie samt Sensor OV02C10
   ([Quelle](overlays-src/sl7-camera.dts.in), nach Patches von Omarchy); die

@@ -1,0 +1,27 @@
+From: DoM!niC <info@dom1nic.eu>
+Subject: [PATCH] arm64: dts: qcom: hamoa: disable the crypto engine
+
+The interconnect framework keeps every node at its highest bandwidth until
+all consumers in the devicetree have probed (sync_state). The crypto engine
+never does: its driver depends on BROKEN on ARCH_QCOM ("not exclusive access
+to the hardware, slower than the CPU"). On the Surface Laptop 7 76 of 152
+nodes, DDR and LLCC among them, therefore stay at INT_MAX for good, in
+suspend as well. Disable the node; no other device uses it.
+
+Leave PCIe 3 enabled on the 13.8" Surface Laptop 7 although nothing is
+connected there (the card reader exists on the 15" only): with pcie3 and
+pcie3_phy disabled, the multiport USB controller (usb@a400000) timed out in
+xhci_reset() on 3 of 4 boots, against none of 3 with it. The PCIe driver
+drops its bandwidth vote in suspend by itself.
+---
+--- a/arch/arm64/boot/dts/qcom/hamoa.dtsi
++++ b/arch/arm64/boot/dts/qcom/hamoa.dtsi
+@@ -3971,6 +3971,8 @@
+ 			interconnects = <&aggre2_noc MASTER_CRYPTO QCOM_ICC_TAG_ALWAYS
+ 					 &mc_virt SLAVE_EBI1 QCOM_ICC_TAG_ALWAYS>;
+ 			interconnect-names = "memory";
++
++			status = "disabled";
+ 		};
+ 
+ 		tcsr_mutex: hwlock@1f40000 {

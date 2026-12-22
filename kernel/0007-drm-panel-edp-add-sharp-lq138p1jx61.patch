@@ -1,0 +1,18 @@
+From: DoM!niC <info@dom1nic.eu>
+Subject: [PATCH] drm/panel-edp: add the panel of the 13.8" Surface Laptop 7
+
+The Sharp LQ138P1JX61 (SHP 0x1572) is not in the table, so the driver warns
+at every boot and waits 2000 ms between switching the panel off and on
+again. Use the usual 500 ms; without a datasheet the enable delay stays at
+the 200 ms of the conservative timings.
+---
+--- a/drivers/gpu/drm/panel/panel-edp.c
++++ b/drivers/gpu/drm/panel/panel-edp.c
+@@ -2194,6 +2194,7 @@
+ 	EDP_PANEL_ENTRY('S', 'H', 'P', 0x1523, &delay_80_500_e50, "LQ140M1JW46"),
+ 	EDP_PANEL_ENTRY('S', 'H', 'P', 0x153a, &delay_200_500_e50, "LQ140T1JH01"),
+ 	EDP_PANEL_ENTRY('S', 'H', 'P', 0x154c, &delay_200_500_p2e100, "LQ116M1JW10"),
++	EDP_PANEL_ENTRY('S', 'H', 'P', 0x1572, &delay_200_500_e200, "LQ138P1JX61"),
+ 	EDP_PANEL_ENTRY('S', 'H', 'P', 0x158f, &delay_200_500_p2e100, "LQ134Z1"),
+ 	EDP_PANEL_ENTRY('S', 'H', 'P', 0x1593, &delay_200_500_p2e100, "LQ134N1"),
+ 	EDP_PANEL_ENTRY('S', 'H', 'P', 0x15a7, &delay_200_500_e200, "LQ120P1JX51"),

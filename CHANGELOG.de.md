@@ -5,7 +5,7 @@
 Die wichtigsten Änderungen je ISO-Stand, neueste zuerst. Alle Einzelheiten
 stehen im Git-Verlauf.
 
-## 2026.12.22 – Kernel 7.3.10-2.1
+## 2026.12.22 – Kernel 7.3.10-2.3
 
 - **Kernel 7.3.10:** Der eigene Kernel baut jetzt auf linux-surface 7.3.10-2
   auf. Dessen neuer `spi-hid`-Treiber (Surface Pro X) bleibt daneben erhalten,
@@ -18,6 +18,22 @@ stehen im Git-Verlauf.
   dauert der Start noch 15,6 s statt 22,0 s. Außerdem: Längen
   in Eingabeberichten werden geprüft, und beim Entladen laufen keine Befehle
   mehr gegen das ausgeschaltete Gerät ins Leere.
+- **Datenwege liefen dauerhaft auf höchster Stufe (Surface Laptop 7):** Die
+  Krypto-Einheit, für die es keinen Treiber gibt, verhinderte, dass der Kernel
+  Speicher und interne Datenwege herunterregelt. Sie ist jetzt im Devicetree
+  abgeschaltet.
+- **Feste WLAN-Adresse:** Das WLAN bekam bei jedem Start eine neue
+  MAC-Adresse aus einem Platzhalterbereich. `surface-wifi-addr` setzt jetzt die
+  echte Hardware-Adresse aus dem UEFI, dieselbe wie unter Windows.
+- **WLAN-Land wirkt jetzt:** `surface-wifi-country` blieb bisher wirkungslos,
+  weil dem Kernel eine Option fehlte und der Treiber die Angabe ohne Meldung
+  verwarf.
+- **Weiteres im Kernel:** Das Display des 13,8" ist eingetragen (keine Warnung
+  beim Start mehr), acht Temperatursensoren bekommen ihren ADC-Treiber, MGLRU
+  und große Speicherseiten (madvise) sind an, `DEBUG_PREEMPT` ist aus.
+- **Installiertes System:** `rtkit` gibt PipeWire und dem Desktop
+  Echtzeit-Priorität, das Gerät fährt schon bei 5 % statt 2 % Akku herunter,
+  und das Menü von systemd-boot wartet 1 s statt 3 s.
 - **Fehlender CPU-Kern wurde nicht immer erkannt:** Auf Geräten mit 10 Kernen
   konnte `surface-install` die Meldung im Kernel-Log übersehen.
 - **`surface-firmware-xz`** löschte beim zweiten Lauf Firmware, die nur als

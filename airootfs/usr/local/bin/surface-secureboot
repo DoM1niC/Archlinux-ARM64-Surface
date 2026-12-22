@@ -117,7 +117,7 @@ setup_boot() {
     [[ -e "$esp/loader/loader.conf" ]] || cat > "$esp/loader/loader.conf" <<EOF
 # surface-secureboot
 default arch-linux-surface.efi
-timeout 3
+timeout 1
 console-mode keep
 editor no
 auto-firmware yes

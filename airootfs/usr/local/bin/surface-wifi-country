@@ -5,7 +5,11 @@
 # ersten Beacon mit Landesangabe noch einmal von vorn – das Verbinden dauert
 # dann beim Start und nach jedem Aufwachen 20–30 s. Die Firmware startet nach
 # dem Standby neu, deshalb läuft das Skript auch nach dem Aufwachen.
+# ath12k beachtet das Land nur mit CONFIG_ATH_REG_DYNAMIC_USER_REG_HINTS (im
+# eigenen Kernel ab 7.3.10-2.3); sonst verwirft es den Aufruf ohne Meldung.
 # Sets the Wi-Fi country from /etc/conf.d/wireless-regdom at boot and resume.
+# ath12k silently ignores it without CONFIG_ATH_REG_DYNAMIC_USER_REG_HINTS (set
+# in our kernel from 7.3.10-2.3).
 WIRELESS_REGDOM=""
 # shellcheck disable=SC1091
 [[ -r /etc/conf.d/wireless-regdom ]] && source /etc/conf.d/wireless-regdom

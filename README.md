@@ -153,10 +153,33 @@ provide yet; the ISO and `surface-install` set them up automatically:
   on the 15"; confirmed on the 13.8" (a dead touchpad worked again at once).
 - **Bluetooth:** the controller has no address under Linux and does not show
   up in BlueZ; `surface-bt-addr` assigns a stable one at boot.
+- **Wi-Fi address:** under Linux the Wi-Fi chip's firmware does not know its
+  hardware address and reports a different one from the placeholder range
+  `00:03:7f` at every boot, so the router keeps seeing a new device.
+  `surface-wifi-addr` uses a udev rule to set the address Windows uses: the
+  base address in the UEFI variable `MacAddressEmulationAddress` minus 2
+  (compared with the Windows registry on the 13.8"; see also
+  [linux-surface#2428](https://github.com/linux-surface/linux-surface/issues/2428)).
+  Your own can be set in `/etc/surface/wifi-addr`.
 - **Wi-Fi country:** without a regulatory domain, connecting takes 20–30 s
   longer after boot and after every resume. `surface-wifi-country` sets the
   country from `/etc/conf.d/wireless-regdom`; `surface-install` enters `DE`
-  there for German, otherwise please set it yourself.
+  there for German, otherwise please set it yourself. The ath12k driver only
+  honours it if the kernel is built with
+  `CONFIG_ATH_REG_DYNAMIC_USER_REG_HINTS` (our kernel from 7.3.10-2.3);
+  otherwise it drops the request silently. The country has to match where you
+  are, so please change it when travelling.
+- **Interconnects at their highest level:** the kernel keeps all internal data
+  paths, including memory, at their highest bandwidth until every device in
+  the devicetree has a driver. The crypto engine never gets one (the driver is
+  marked broken), so on the Laptop 7 76 of 152 nodes stayed at the top for
+  good, in standby as well. A
+  [patch](kernel/0006-arm64-dts-qcom-hamoa-disable-the-crypto-engine.patch)
+  in our kernel (from 7.3.10-2.3) disables it in the devicetree. Awake and
+  idle, this makes no measurable difference in power. The PCIe port of the card
+  reader stays enabled on the 13.8" too, although nothing is connected there:
+  without it the USB controller `a400000` failed on 3 of 4 boots and the display
+  stayed dark for 16 s.
 - **Front camera:** the devicetree has no camera subsystem (CAMSS) and no
   CCI buses. An overlay adds them together with the OV02C10 sensor
   ([source](overlays-src/sl7-camera.dts.in), based on patches from Omarchy);
