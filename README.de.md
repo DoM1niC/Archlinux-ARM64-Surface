@@ -93,8 +93,9 @@ und Aufwachen funktionieren (getestet mit knapp 20 Stunden Schlaf): Touchpad
 und Touchscreen sind im Standby stromlos und reagieren etwa 3 s nach dem
 Aufklappen wieder. Im Standby verliert der Akku etwa 0,6 % pro Stunde (rund
 0,3 W, gemessen über 19,6 Stunden mit Kernel 7.3.10-2.3; mit 7.3.1 war es etwa
-1 %). Der Arbeitsspeicher ist dabei rund 94 % der Zeit im Sparmodus, den
-tiefsten Schlafzustand des SoC (`cxsd`) erreicht der Kernel noch nicht. Nach je
+1 %). Ab 7.3.10-2.4 erreicht der SoC auf dem 13,8" auch seinen tiefsten
+Schlafzustand (`cxsd`/`aosd`, siehe unten), im ersten Test über 9 Minuten zu
+92 % der Zeit; der Verbrauch damit ist noch nicht gemessen. Nach je
 3 % Akkuverlust (etwa alle 5 Stunden) weckt der Akku-Controller das Gerät; bei
 geschlossenem Deckel schläft es nach etwa 30 s wieder ein. Einen Ruhezustand
 gibt es nicht. Bei der
@@ -185,6 +186,24 @@ nicht mitbringt; ISO und `surface-install` richten sie automatisch ein:
   Kartenlesers bleibt auch beim 13,8" an, obwohl dort nichts angeschlossen
   ist: Ohne ihn fiel bei 3 von 4 Starts der USB-Controller `a400000` aus, und
   das Display blieb 16 s dunkel.
+- **Tiefster Schlafzustand im Standby:** Der SoC schaltet seine Hauptversorgung
+  (`cx`) und den Haupttakt (XO) erst ab, wenn niemand sie mehr anmeldet. Auf dem
+  Laptop 7 hielten vier Dinge sie fest: (1) Der Taktgeber `gcc` schaltet
+  ungenutzte Bereiche erst ab, wenn sich alle seine Geräte gemeldet haben; die
+  GMU der Grafik tut das nie. Die Parameter `fw_devlink.sync_state=timeout
+  deferred_probe_timeout=10` räumen 10 s nach dem letzten geladenen Treiber auf.
+  (2) Der Treiber des PCIe-PHY hielt nebenbei den XO fest
+  ([Patch](kernel/0008-phy-qcom-qmp-pcie-do-not-hold-the-tcsr-clock.patch)).
+  (3) Die Retimer der USB-C-Buchsen behielten ihren Takt auch ohne Kabel
+  ([Patch](kernel/0009-usb-typec-ps883x-drop-the-clock-over-suspend.patch)); mit
+  Kabel behalten sie ihn weiterhin. (4) Die USB-Controller blieben an, um das
+  Gerät wecken zu können; die udev-Regel `71-surface-usb-wakeup.rules` schaltet
+  das ab. **USB-Tastatur und -Maus wecken das Gerät deshalb nicht mehr**, Deckel
+  und Ein/Aus-Taste schon; wer das braucht, löscht die Regel. Die Patches
+  stecken im eigenen Kernel ab 7.3.10-2.4, Parameter und Regel richtet
+  `surface-install` bisher nur auf dem 13,8" ein. Ob es klappt, zeigt
+  `cat /sys/kernel/debug/qcom_stats/cxsd`: `Count` muss nach einem Standby über
+  0 liegen.
 - **Frontkamera:** Im Devicetree fehlen das Kamera-Subsystem (CAMSS) und die
   CCI-Busse. Ein Overlay ergänzt sie samt Sensor OV02C10
   ([Quelle](overlays-src/sl7-camera.dts.in), nach Patches von Omarchy); die

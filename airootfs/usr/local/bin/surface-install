@@ -342,6 +342,17 @@ if [[ "$device" == sl7-13 || "$device" == sl7-15 ]]; then
         "$target/etc/libinput/local-overrides.quirks"
 fi
 
+# Tiefster Schlafzustand des SoC im Standby, bisher nur auf dem 13,8" getestet.
+# Der Taktgeber (gcc) schaltet ungenutzte Bereiche erst ab, wenn sich alle
+# Geräte gemeldet haben; die GMU der Grafik tut das nie. Deshalb räumt der Kernel
+# 10 s nach dem letzten geladenen Treiber auf. Dazu dürfen die USB-Controller
+# nicht mehr wecken.
+if [[ "$device" == sl7-13 ]]; then
+    dev_args+="${dev_args:+ }fw_devlink.sync_state=timeout deferred_probe_timeout=10"
+    install -Dm644 "$SHARE/target/etc/udev/rules.d/71-surface-usb-wakeup.rules" \
+        "$target/etc/udev/rules.d/71-surface-usb-wakeup.rules"
+fi
+
 if (( needs_kmods )); then
     msg "$(t 'Richte Zusatzmodule ein (WLAN, Touchpad, Touchscreen)' 'Setting up the extra modules (Wi-Fi, touchpad, touchscreen)')"
     for kdir in "$target"/usr/lib/modules/*/; do

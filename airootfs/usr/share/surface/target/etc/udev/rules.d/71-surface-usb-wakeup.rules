@@ -1,0 +1,8 @@
+# USB-Controller des Snapdragon X wecken das Gerät nicht mehr aus dem Standby.
+# Solange sie es dürfen, bleiben ihre PHYs samt Haupttakt an, und der Chip
+# erreicht seinen tiefsten Schlafzustand nicht. Wer mit USB-Tastatur oder -Maus
+# wecken will, löscht diese Datei und startet neu (kostet Akku im Standby).
+# The USB controllers no longer wake the device from standby: while they may, the
+# PHYs and the main clock stay on and the SoC cannot reach its deepest sleep state.
+# To wake with a USB keyboard or mouse, delete this file and reboot.
+ACTION=="add|bind", SUBSYSTEM=="platform", KERNEL=="a*.usb", DRIVER=="dwc3-qcom", ATTR{power/wakeup}="disabled"

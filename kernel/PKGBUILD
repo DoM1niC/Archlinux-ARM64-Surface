@@ -19,6 +19,8 @@
 #     Clock-Stop (Patches aus airootfs/usr/share/surface/patches/soundwire-qcom)
 #   - Devicetree X1E/X1P: Krypto-Einheit (ohne Treiber) aus; sonst bleiben alle
 #     Datenwege samt RAM auf der höchsten Bandbreite, auch im Standby
+#   - PCIe-PHY und USB-C-Retimer (ps883x) geben ihre Takte im Standby frei;
+#     sonst erreicht der Chip seinen tiefsten Schlafzustand (cxsd/aosd) nicht
 #   - Anzeige des 13,8" (Sharp LQ138P1JX61) mit passenden Wartezeiten
 #   - WLAN-Land per "iw reg set", MGLRU, ADC der PMICs (surface-extra.config)
 #   - SCMI: Taktstufen nicht als Turbo markieren, wenn die Firmware keine
@@ -32,7 +34,7 @@
 pkgbase="linux-surface"
 pkgver="7.3.10"
 _surfacerel="2"                 # pkgrel von linux-surface, auf dem wir aufbauen
-pkgrel="${_surfacerel}.3"       # .N = eigene Revision
+pkgrel="${_surfacerel}.4"       # .N = eigene Revision
 
 _pkgdesc="Linux Surface (with Surface Laptop 7 drivers)"
 
@@ -61,6 +63,8 @@ source=(
     "0005-drm-msm-dp-exit-the-phy-over-system-suspend.patch"
     "0006-arm64-dts-qcom-hamoa-disable-the-crypto-engine.patch"
     "0007-drm-panel-edp-add-sharp-lq138p1jx61.patch"
+    "0008-phy-qcom-qmp-pcie-do-not-hold-the-tcsr-clock.patch"
+    "0009-usb-typec-ps883x-drop-the-clock-over-suspend.patch"
 )
 sha256sums=('fb3284137cb969d3ffa7fc370adb150b669ecc57011706a6234c176aa61f0510'
             'b76c91d0742197ccd73dfa355ebc534e6938f4fb6af03de33038182b941ac0ae'
@@ -68,6 +72,8 @@ sha256sums=('fb3284137cb969d3ffa7fc370adb150b669ecc57011706a6234c176aa61f0510'
             'b35ff35b50b1b461e95c8ef46b34ab11ce922ae2ab9825e7ba923ef960986546'
             'SKIP'
             'ad6344badc91ad0630caacde83f7f9b97276f80d26a20619a87952be65492c65'
+            'SKIP'
+            'SKIP'
             'SKIP'
             'SKIP'
             'SKIP'

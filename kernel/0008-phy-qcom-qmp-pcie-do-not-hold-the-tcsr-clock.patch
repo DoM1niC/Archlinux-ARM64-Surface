@@ -1,0 +1,54 @@
+From: DoM!niC <info@dom1nic.eu>
+Subject: [PATCH] phy: qcom: qmp-pcie: do not hold the clock of the TCSR
+
+The driver looks up the TCSR to read the 4-lane configuration. On X1E the
+TCSR node is a clock controller too, and the syscon code takes its first
+clock, the XO, as the clock of the register block and keeps it prepared
+forever. The kernel then never drops its XO vote and the SoC cannot reach
+its deepest sleep state. Map the registers without attaching resources.
+---
+--- a/drivers/phy/qualcomm/phy-qcom-qmp-pcie.c
++++ b/drivers/phy/qualcomm/phy-qcom-qmp-pcie.c
+@@ -6188,22 +6188,34 @@
+ static int qmp_pcie_get_4ln_config(struct qmp_pcie *qmp)
+ {
+ 	struct regmap *tcsr;
+-	unsigned int args[2];
++	struct of_phandle_args args;
+ 	int ret;
+ 
+-	tcsr = syscon_regmap_lookup_by_phandle_args(qmp->dev->of_node,
+-						    "qcom,4ln-config-sel",
+-						    ARRAY_SIZE(args), args);
++	ret = of_parse_phandle_with_fixed_args(qmp->dev->of_node,
++					       "qcom,4ln-config-sel", 2, 0,
++					       &args);
++	if (ret == -ENOENT)
++		return 0;
++	if (ret) {
++		dev_err(qmp->dev, "failed to parse 4ln-config-sel: %d\n", ret);
++		return ret;
++	}
++
++	/*
++	 * The TCSR is a clock controller as well; its clock is the parent of
++	 * the reference clocks it provides and is not needed for register
++	 * access.  A syscon lookup would attach that clock to the regmap and
++	 * keep it prepared forever, which blocks XO shutdown in suspend.
++	 */
++	tcsr = device_node_to_regmap(args.np);
++	of_node_put(args.np);
+ 	if (IS_ERR(tcsr)) {
+ 		ret = PTR_ERR(tcsr);
+-		if (ret == -ENOENT)
+-			return 0;
+-
+ 		dev_err(qmp->dev, "failed to lookup syscon: %d\n", ret);
+ 		return ret;
+ 	}
+ 
+-	ret = regmap_test_bits(tcsr, args[0], BIT(args[1]));
++	ret = regmap_test_bits(tcsr, args.args[0], BIT(args.args[1]));
+ 	if (ret < 0) {
+ 		dev_err(qmp->dev, "failed to read tcsr: %d\n", ret);
+ 		return ret;

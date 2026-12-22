@@ -5,7 +5,7 @@
 The main changes per ISO release, newest first. The git history has all the
 details.
 
-## 2026.12.22 – Kernel 7.3.10-2.3
+## 2026.12.23 – Kernel 7.3.10-2.4
 
 - **Kernel 7.3.10:** Our kernel is now based on linux-surface 7.3.10-2. Its new
   `spi-hid` driver (Surface Pro X) stays available next to ours for the
@@ -22,7 +22,12 @@ details.
   crypto engine, which has no driver, kept the kernel from scaling down memory
   and the internal data paths. It is now disabled in the devicetree.
 - **Lower standby drain (Surface Laptop 7):** the 13.8" now loses about 0.6 % of
-  its battery per hour instead of about 1 % (measured over 19.6 hours).
+  its battery per hour instead of about 1 % (measured over 19.6 hours with
+  kernel 7.3.10-2.3).
+- **Deepest sleep state in standby (Surface Laptop 7 13.8"):** from kernel
+  7.3.10-2.4 on, the SoC also switches off its main supply and main clock in
+  standby. This takes two patches (PCIe PHY, USB-C retimers), two kernel
+  parameters and a udev rule. A USB keyboard or mouse no longer wakes the device.
 - **Stable Wi-Fi address:** Wi-Fi got a new MAC address from a placeholder
   range at every boot. `surface-wifi-addr` now sets the real hardware address
   from the UEFI, the same one Windows uses.

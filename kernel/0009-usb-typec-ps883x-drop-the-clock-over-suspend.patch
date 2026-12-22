@@ -1,0 +1,93 @@
+From: DoM!niC <info@dom1nic.eu>
+Subject: [PATCH] usb: typec: ps883x: drop the reference clock over system suspend
+
+The retimers of the USB-C ports keep their reference clock running even
+without a cable, when they are in reset with the supplies off. This vote
+keeps the XO on in suspend. Switch the clock off late in suspend if the
+retimer is in reset, and on again early in resume.
+---
+--- a/drivers/usb/typec/mux/ps883x.c
++++ b/drivers/usb/typec/mux/ps883x.c
+@@ -12,6 +12,7 @@
+ #include <linux/kernel.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
++#include <linux/pm.h>
+ #include <linux/regmap.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/usb/pd.h>
+@@ -62,6 +63,7 @@
+ 
+ 	enum typec_orientation orientation;
+ 	bool in_reset;
++	bool xo_off;
+ };
+ 
+ static int ps883x_enable_vregs(struct ps883x_retimer *retimer)
+@@ -503,7 +505,8 @@
+ 
+ 	gpiod_set_value(retimer->reset_gpio, 1);
+ 
+-	clk_disable_unprepare(retimer->xo_clk);
++	if (!retimer->xo_off)
++		clk_disable_unprepare(retimer->xo_clk);
+ 
+ 	ps883x_disable_vregs(retimer);
+ 
+@@ -511,6 +514,48 @@
+ 	typec_switch_put(retimer->typec_switch);
+ }
+ 
++/*
++ * Without a cable the retimer is held in reset with its supplies off, so it
++ * does not need the reference clock.  Drop it over system suspend: the vote
++ * would otherwise keep the SoC from shutting down the XO.
++ */
++static int ps883x_retimer_suspend_late(struct device *dev)
++{
++	struct ps883x_retimer *retimer = dev_get_drvdata(dev);
++
++	mutex_lock(&retimer->lock);
++	if (retimer->in_reset && !retimer->xo_off) {
++		clk_disable_unprepare(retimer->xo_clk);
++		retimer->xo_off = true;
++	}
++	mutex_unlock(&retimer->lock);
++
++	return 0;
++}
++
++static int ps883x_retimer_resume_early(struct device *dev)
++{
++	struct ps883x_retimer *retimer = dev_get_drvdata(dev);
++	int ret = 0;
++
++	mutex_lock(&retimer->lock);
++	if (retimer->xo_off) {
++		ret = clk_prepare_enable(retimer->xo_clk);
++		if (ret)
++			dev_err(dev, "failed to enable XO: %d\n", ret);
++		else
++			retimer->xo_off = false;
++	}
++	mutex_unlock(&retimer->lock);
++
++	return ret;
++}
++
++static const struct dev_pm_ops ps883x_retimer_pm_ops = {
++	LATE_SYSTEM_SLEEP_PM_OPS(ps883x_retimer_suspend_late,
++				 ps883x_retimer_resume_early)
++};
++
+ static const struct of_device_id ps883x_retimer_of_table[] = {
+ 	{ .compatible = "parade,ps8830" },
+ 	{ }
+@@ -521,6 +566,7 @@
+ 	.driver = {
+ 		.name = "ps883x_retimer",
+ 		.of_match_table = ps883x_retimer_of_table,
++		.pm = pm_sleep_ptr(&ps883x_retimer_pm_ops),
+ 	},
+ 	.probe		= ps883x_retimer_probe,
+ 	.remove		= ps883x_retimer_remove,

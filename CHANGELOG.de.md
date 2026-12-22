@@ -5,7 +5,7 @@
 Die wichtigsten Änderungen je ISO-Stand, neueste zuerst. Alle Einzelheiten
 stehen im Git-Verlauf.
 
-## 2026.12.22 – Kernel 7.3.10-2.3
+## 2026.12.23 – Kernel 7.3.10-2.4
 
 - **Kernel 7.3.10:** Der eigene Kernel baut jetzt auf linux-surface 7.3.10-2
   auf. Dessen neuer `spi-hid`-Treiber (Surface Pro X) bleibt daneben erhalten,
@@ -24,7 +24,11 @@ stehen im Git-Verlauf.
   abgeschaltet.
 - **Weniger Verbrauch im Standby (Surface Laptop 7):** Auf dem 13,8" verliert
   der Akku noch etwa 0,6 % pro Stunde statt etwa 1 % (gemessen über
-  19,6 Stunden).
+  19,6 Stunden mit Kernel 7.3.10-2.3).
+- **Tiefster Schlafzustand im Standby (Surface Laptop 7 13,8"):** Ab Kernel
+  7.3.10-2.4 schaltet der Chip im Standby auch Hauptversorgung und Haupttakt ab.
+  Dafür sorgen zwei Patches (PCIe-PHY, USB-C-Retimer), zwei Kernelparameter und
+  eine udev-Regel. USB-Tastatur und -Maus wecken das Gerät dadurch nicht mehr.
 - **Feste WLAN-Adresse:** Das WLAN bekam bei jedem Start eine neue
   MAC-Adresse aus einem Platzhalterbereich. `surface-wifi-addr` setzt jetzt die
   echte Hardware-Adresse aus dem UEFI, dieselbe wie unter Windows.
