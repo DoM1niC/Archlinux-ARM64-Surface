@@ -89,11 +89,15 @@ GPU-Beschleunigung (freedreno, Adreno X1-85, OpenGL 4.6 und Vulkan über
 Turnip), Tastatur samt
 Beleuchtung, Touchpad, Touchscreen, Frontkamera, NVMe, USB, WLAN, Bluetooth,
 Ton, Akkuanzeige und GNOME funktionieren; der Start dauert etwa 5 s. Standby
-und Aufwachen funktionieren (getestet mit 17 Stunden Schlaf): Touchpad
+und Aufwachen funktionieren (getestet mit knapp 20 Stunden Schlaf): Touchpad
 und Touchscreen sind im Standby stromlos und reagieren etwa 3 s nach dem
-Aufklappen wieder. Im Standby verliert der Akku etwa 1 % pro Stunde (rund
-0,5 W): Nur die CPU-Kerne schlafen, den tiefsten Schlafzustand des SoC
-(`cxsd`) erreicht der Kernel noch nicht. Einen Ruhezustand gibt es nicht. Bei der
+Aufklappen wieder. Im Standby verliert der Akku etwa 0,6 % pro Stunde (rund
+0,3 W, gemessen über 19,6 Stunden mit Kernel 7.3.10-2.3; mit 7.3.1 war es etwa
+1 %). Der Arbeitsspeicher ist dabei rund 94 % der Zeit im Sparmodus, den
+tiefsten Schlafzustand des SoC (`cxsd`) erreicht der Kernel noch nicht. Nach je
+3 % Akkuverlust (etwa alle 5 Stunden) weckt der Akku-Controller das Gerät; bei
+geschlossenem Deckel schläft es nach etwa 30 s wieder ein. Einen Ruhezustand
+gibt es nicht. Bei der
 10-Kern-Variante (X Plus) beschreibt der Devicetree 12 Kerne; das Live-System
 meldet deshalb `CPU7`/`CPU11 failed to boot` (harmlos). `surface-install`
 erkennt die fehlenden Kerne und trägt sie als `SURFACE_DTB_CPUS_ABSENT` ein;

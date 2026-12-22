@@ -89,11 +89,14 @@ linux-surface wiki and issues.
 and keyboard backlight,
 touchpad, touchscreen, front camera, NVMe, USB, Wi-Fi, Bluetooth, audio,
 battery reporting and GNOME work; the boot takes about 5 s. Suspend and
-resume work (tested with 17 hours of sleep): touchpad and touchscreen
+resume work (tested with almost 20 hours of sleep): touchpad and touchscreen
 are powered off in standby and answer again about 3 s after opening the lid.
-In standby the battery loses about 1 % per hour (roughly 0.5 W): only the CPU
-cores sleep, the kernel does not reach the deepest SoC sleep state (`cxsd`)
-yet. There is no hibernation. On the 10-core X Plus the
+In standby the battery loses about 0.6 % per hour (roughly 0.3 W, measured over
+19.6 hours with kernel 7.3.10-2.3; it was about 1 % with 7.3.1). Memory is in
+its low-power state about 94 % of that time; the kernel does not reach the
+deepest SoC sleep state (`cxsd`) yet. After every 3 % of battery loss (about
+every 5 hours) the battery controller wakes the device; with the lid closed it
+goes back to sleep after about 30 s. There is no hibernation. On the 10-core X Plus the
 devicetree describes 12 cores, so the live system logs `CPU7`/`CPU11 failed to
 boot` (harmless). `surface-install` detects the absent cores and records them
 as `SURFACE_DTB_CPUS_ABSENT`; `surface-dtb-update` then removes them, together

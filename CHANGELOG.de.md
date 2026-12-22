@@ -22,6 +22,9 @@ stehen im Git-Verlauf.
   Krypto-Einheit, für die es keinen Treiber gibt, verhinderte, dass der Kernel
   Speicher und interne Datenwege herunterregelt. Sie ist jetzt im Devicetree
   abgeschaltet.
+- **Weniger Verbrauch im Standby (Surface Laptop 7):** Auf dem 13,8" verliert
+  der Akku noch etwa 0,6 % pro Stunde statt etwa 1 % (gemessen über
+  19,6 Stunden).
 - **Feste WLAN-Adresse:** Das WLAN bekam bei jedem Start eine neue
   MAC-Adresse aus einem Platzhalterbereich. `surface-wifi-addr` setzt jetzt die
   echte Hardware-Adresse aus dem UEFI, dieselbe wie unter Windows.

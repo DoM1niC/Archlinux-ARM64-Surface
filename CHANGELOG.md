@@ -21,6 +21,8 @@ details.
 - **Interconnects were stuck at their highest level (Surface Laptop 7):** the
   crypto engine, which has no driver, kept the kernel from scaling down memory
   and the internal data paths. It is now disabled in the devicetree.
+- **Lower standby drain (Surface Laptop 7):** the 13.8" now loses about 0.6 % of
+  its battery per hour instead of about 1 % (measured over 19.6 hours).
 - **Stable Wi-Fi address:** Wi-Fi got a new MAC address from a placeholder
   range at every boot. `surface-wifi-addr` now sets the real hardware address
   from the UEFI, the same one Windows uses.
