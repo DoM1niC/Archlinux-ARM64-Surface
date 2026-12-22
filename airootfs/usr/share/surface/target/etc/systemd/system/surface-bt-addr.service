@@ -4,7 +4,9 @@ After=bluetooth.service
 ConditionPathExists=/usr/bin/btmgmt
 
 [Service]
-Type=oneshot
+# nicht oneshot: Das Warten auf den Controller (2 s, ohne Controller bis 45 s)
+# hielte sonst multi-user.target auf
+Type=simple
 ExecStart=/usr/local/bin/surface-bt-addr
 
 [Install]

@@ -5,6 +5,24 @@
 The main changes per ISO release, newest first. The git history has all the
 details.
 
+## 2026.12.22
+
+- **Faster boot (Surface Laptop 7):** The touch driver waited a good 2 s each
+  for the touchpad and the touchscreen while loading, and the initramfs waited
+  with it. Both devices are now brought up in the background. Also: lengths in
+  input reports are checked, and unloading no longer sends commands to a device
+  that is already switched off.
+- **A missing CPU core was not always detected:** On devices with 10 cores
+  `surface-install` could miss the message in the kernel log.
+- **`surface-firmware-xz`** deleted firmware that only existed as `.xz` on its
+  second run.
+- **Kernel updates build the initramfs only once**, and new installations no
+  longer create a second, identical fallback image.
+- **`surface-kmods`** no longer hides the new `spi-hid` driver of linux-surface
+  7.3.10 and later; our module is called `spi-hid-qspi` there.
+- **Surface Pro X:** The per-model devicetrees of linux-surface 7.3.10 are
+  recognised (not tested on the device).
+
 ## 2026.12.06
 
 - **Dead touchpad after a flat battery (Surface Laptop 7):** when the battery

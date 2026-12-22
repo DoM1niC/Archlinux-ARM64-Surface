@@ -218,6 +218,13 @@ cat >> "$target/etc/mkinitcpio.conf" <<'EOF'
 # For an encrypted root add "encrypt" before "filesystems".
 HOOKS=(base udev modconf keyboard keymap consolefont block filesystems fsck surface-qcom)
 EOF
+# Ohne "autodetect" sind Standard- und Fallback-Image gleich, also nur eines
+# bauen. Das Preset gehört zum Kernelpaket; NoUpgrade behält die Änderung.
+preset=etc/mkinitcpio.d/linux-surface.preset
+sed -i "s/^PRESETS=.*/PRESETS=('default')/" "$target/$preset"
+rm -f "$target/boot/initramfs-linux-surface-fallback.img"
+grep -q "^NoUpgrade.*$preset" "$target/etc/pacman.conf" \
+    || sed -i "/^\[options\]/a NoUpgrade = $preset" "$target/etc/pacman.conf"
 cp /etc/vconsole.conf "$target/etc/vconsole.conf"
 # Gebaut wird das Initramfs weiter unten, nach der Firmware-Übernahme: Die
 # GPU-Firmware aus Windows muss mit hinein.
@@ -411,10 +418,13 @@ msg "$(t 'Richte Bootkonfiguration ein' 'Setting up the boot configuration')"
 # X Plus mit 10 Kernen): Sie starten nicht ("CPU7: failed to boot") und werden
 # aus dem Devicetree des installierten Systems entfernt.
 cpus_absent=""
+# Erst einlesen, dann suchen: Mit "journalctl | grep -q" bricht journalctl nach
+# dem ersten Treffer mit SIGPIPE ab, und pipefail macht daraus "nicht gefunden".
+kernel_log="$(journalctl -k -b --no-pager -o cat 2>/dev/null || true)"
 for c in /sys/devices/system/cpu/cpu[0-9]*; do
     n="${c##*cpu}"
     [[ "$(cat "$c/online" 2>/dev/null)" == 0 && -e "$c/of_node" ]] || continue
-    journalctl -k -b --no-pager -o cat 2>/dev/null | grep -q "^CPU$n: failed to boot" || continue
+    grep -q "^CPU$n: failed to boot" <<< "$kernel_log" || continue
     node="$(readlink -f "$c/of_node")"
     cpus_absent+="${cpus_absent:+ }${node##*/}"
 done
@@ -450,7 +460,7 @@ if (( do_bootloader )); then
     nvram_ok=0
     if arch-chroot "$target" grub-install --target=arm64-efi \
             --efi-directory="$esp_in_target" --bootloader-id=arch --recheck; then
-        if efibootmgr 2>/dev/null | grep -qi '\barch\b'; then
+        if efibootmgr 2>/dev/null | grep -i '\barch\b' >/dev/null; then
             nvram_ok=1
         fi
     else

@@ -59,7 +59,7 @@ while IFS='|' read -r id name dtb args compat _; do
     else
         match=0
         for c in "${machine_compat[@]}"; do
-            [[ "$c" == "$compat" ]] && match=1
+            [[ " $compat " == *" $c "* ]] && match=1
         done
         (( match )) || continue
     fi
@@ -89,6 +89,6 @@ case "$field" in
     *)
         echo "$(t 'Gerät:      ' 'Device:     ') $name ($id)"
         echo "Devicetree:  qcom/$dtb"
-        echo "Kernel-Args: clk_ignore_unused pd_ignore_unused systemd.tpm2_wait=0${args:+ $args}"
+        echo "Kernel-Args: clk_ignore_unused pd_ignore_unused systemd.tpm2_wait=0 cpufreq.default_governor=schedutil${args:+ $args}"
         ;;
 esac

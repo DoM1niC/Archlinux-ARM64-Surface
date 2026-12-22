@@ -153,11 +153,12 @@ static void skb_remove(struct hid_device *hdev)
 {
 	struct skb *skb = hid_get_drvdata(hdev);
 
+	/* key_work uses the LED: stop it before the LED goes away */
 	if (skb->have_led) {
 		skb->have_led = false;
+		cancel_delayed_work_sync(&skb->key_work);
 		led_classdev_unregister(&skb->led);
 	}
-	cancel_delayed_work_sync(&skb->key_work);
 	hid_hw_stop(hdev);
 }
 

@@ -10,7 +10,7 @@ set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")/.."
 
-iso="${1:-$(ls -t out/*.iso 2>/dev/null | head -n1)}"
+iso="${1:-$(ls -t out/*.iso 2>/dev/null | head -n1 || true)}"
 mode="${2:-usb}"
 [[ -f "$iso" ]] || { echo "Kein ISO gefunden – erst ./build.sh ausführen." >&2; exit 1; }
 

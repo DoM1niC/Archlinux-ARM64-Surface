@@ -80,5 +80,7 @@ find . -type l -name '*.zst' -print0 | while IFS= read -r -d '' l; do
     ln -sfn "${t%.zst}.xz" "${l%.zst}.xz"
 done
 
+# Nur die eigenen Kopien merken: Was ein Paket oder der Benutzer nur als *.xz
+# abgelegt hat, gehört nicht in die Liste, sonst löschte es der nächste Lauf.
 mkdir -p "$(dirname "$list")"
-find . \( -type f -o -type l \) -name '*.xz' | sort > "$list"
+find . \( -type f -o -type l \) -name '*.zst' | sed 's/\.zst$/.xz/' | sort > "$list"

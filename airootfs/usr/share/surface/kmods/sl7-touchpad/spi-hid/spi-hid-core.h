@@ -60,8 +60,8 @@
 #define SPI_HID_MAX_INIT_RETRIES		10
 /* Time the device firmware needs after power-up (probe and resume). */
 #define SPI_HID_POWER_UP_SETTLE_MS		2000
-/* After resume: re-init by hand if no reset response came by then. */
-#define SPI_HID_RESUME_CHECK_MS		3000
+/* After power-up: re-init by hand if no reset response came by then. */
+#define SPI_HID_BRINGUP_CHECK_MS	3000
 
 #define SPI_HID_INPUT_HEADER_LEN		4
 #define SPI_HID_MAX_INPUT_LEN			SZ_8K
@@ -130,7 +130,7 @@ struct spi_hid {
 	struct work_struct reset_work;
 	struct work_struct create_device_work;
 	struct work_struct refresh_device_work;
-	struct work_struct resume_work;
+	struct work_struct bringup_work;
 
 	/* Set on system resume; the next successful init calls reset_resume. */
 	bool resuming;

@@ -42,7 +42,7 @@ KERNEL_RAW="https://raw.githubusercontent.com/linux-surface/kernel"
 PKGBUILD_URL="https://raw.githubusercontent.com/linux-surface/aarch64-packages/linux_surface-%s/linux-surface/PKGBUILD"
 
 WIFI_MODULES=(ath12k.ko)
-TOUCHPAD_MODULES=(gpi.ko spi-geni-qspi.ko spi-hid.ko)
+TOUCHPAD_MODULES=(gpi.ko spi-geni-qspi.ko)   # dazu spi_hid_name
 KBD_MODULES=(hid-surface-kbd-backlight.ko)
 SW_MODULES=(soundwire-qcom.ko)
 
@@ -130,6 +130,8 @@ if (( remove )); then
         for m in "${wanted_modules[@]}"; do
             rm -f "/usr/lib/modules/$k/updates/$m"
         done
+        [[ -n "$only" && "$only" != touchpad ]] \
+            || rm -f "/usr/lib/modules/$k/updates/"{spi-hid,spi-hid-qspi}.ko
         depmod "$k"
         msg "$k: $(t 'Zusatzmodule entfernt' 'extra modules removed')"
     done
@@ -143,9 +145,23 @@ have_all() { # kernel modul...
     done
 }
 
+# Bis linux-surface 7.3.1 bindet das mitgelieferte spi-hid an dieselben Geräte
+# und muss verdeckt werden. Ab 7.3.10 ist es ein anderer Treiber (Surface Pro X),
+# der sichtbar bleiben muss; unserer heißt dort spi-hid-qspi.
+# Up to linux-surface 7.3.1 the in-tree spi-hid binds to the same devices and has
+# to be shadowed. Since 7.3.10 it is a different driver that must stay visible.
+spi_hid_name() { # kernel
+    if compgen -G "/usr/lib/modules/$1/kernel/drivers/hid/spi-hid/spi-hid-of.ko*" >/dev/null; then
+        echo spi-hid-qspi
+    else
+        echo spi-hid
+    fi
+}
+
 build_for() { # kernel-release
     local k="$1" moddir="/usr/lib/modules/$1" pkgver ref tmp src m
-    local do_wifi=0 do_touchpad=0 do_kbd=0 do_sw=0
+    local do_wifi=0 do_touchpad=0 do_kbd=0 do_sw=0 spi_hid
+    spi_hid="$(spi_hid_name "$k")"
 
     # Der Kernel aus dem Repository surface-kernel (kernel/PKGBUILD) nennt die
     # Sätze, die er schon enthält, in der Datei surface-drivers; Module unter
@@ -156,7 +172,7 @@ build_for() { # kernel-release
     [[ -z "$only" || "$only" == wifi ]] && ! in_kernel wifi \
         && { (( force )) || ! have_all "$k" "${WIFI_MODULES[@]}"; } && do_wifi=1
     [[ -z "$only" || "$only" == touchpad ]] && ! in_kernel touchpad \
-        && { (( force )) || ! have_all "$k" "${TOUCHPAD_MODULES[@]}"; } && do_touchpad=1
+        && { (( force )) || ! have_all "$k" "${TOUCHPAD_MODULES[@]}" "$spi_hid.ko"; } && do_touchpad=1
     [[ -z "$only" || "$only" == kbd ]] && ! in_kernel kbd \
         && { (( force )) || ! have_all "$k" "${KBD_MODULES[@]}"; } && do_kbd=1
     [[ -z "$only" || "$only" == soundwire ]] && ! in_kernel soundwire \
@@ -244,12 +260,14 @@ build_for() { # kernel-release
            && curl -fsSL --retry 3 -o "$tmp/tp/dma/virt-dma.h" "$KERNEL_RAW/$ref/drivers/dma/virt-dma.h"; then
             local d ok=1
             for d in dma/qcom qspi spi-hid; do
-                make -s -j"$(nproc)" -C "$moddir/build" M="$tmp/tp/$d" modules >>"$tmp/tp.log" 2>&1 || ok=0
+                make -s -j"$(nproc)" -C "$moddir/build" M="$tmp/tp/$d" SPI_HID_NAME="$spi_hid" modules \
+                    >>"$tmp/tp.log" 2>&1 || ok=0
             done
             if (( ok )); then
                 install -Dm644 "$tmp/tp/dma/qcom/gpi.ko"       "$moddir/updates/gpi.ko"
                 install -Dm644 "$tmp/tp/qspi/spi-geni-qspi.ko" "$moddir/updates/spi-geni-qspi.ko"
-                install -Dm644 "$tmp/tp/spi-hid/spi-hid.ko"    "$moddir/updates/spi-hid.ko"
+                [[ "$spi_hid" == spi-hid ]] || rm -f "$moddir/updates/spi-hid.ko"
+                install -Dm644 "$tmp/tp/spi-hid/$spi_hid.ko"   "$moddir/updates/$spi_hid.ko"
                 msg "$k: $(t 'Touchpad-Module installiert' 'touchpad modules installed')"
             else
                 grep -E 'error|Error' "$tmp/tp.log" | tail -n 15 >&2 || true
@@ -333,9 +351,8 @@ for k in "${kernels[@]}"; do
 done
 
 # Der Initramfs-Hook surface-qcom packt die Module aus updates/ mit ein; ohne
-# Neubau lädt der nächste Start die alten. Der Kernel-Update-Hook, die
-# Installation und der ISO-Bau bauen das Initramfs selbst und setzen deshalb
-# SURFACE_KMODS_NO_INITRAMFS.
+# Neubau lädt der nächste Start die alten. Die Installation baut das Initramfs
+# später selbst und setzt deshalb SURFACE_KMODS_NO_INITRAMFS.
 # The surface-qcom hook puts the modules from updates/ into the initramfs, so
 # it has to be rebuilt, unless the caller does that itself.
 if (( built )) && [[ -z "${SURFACE_KMODS_NO_INITRAMFS:-}" ]] \

@@ -18,9 +18,10 @@ done
 # shellcheck disable=SC1091
 [[ -r /etc/default/surface-boot ]] && source /etc/default/surface-boot
 if [[ "${SURFACE_KMODS:-}" == yes ]]; then
-    SURFACE_KMODS_NO_INITRAMFS=1 /usr/local/bin/surface-kmods --all || rc=1
-    # die neuen Module gehören auch ins Initramfs
-    mkinitcpio -P >/dev/null 2>&1 || rc=1
+    # Erneuert auch das Initramfs, aber nur, wenn es Module gebaut hat. Sonst
+    # (Treiber im Kernel enthalten) genügt das, das der Hook von mkinitcpio eben
+    # gebaut hat.
+    /usr/local/bin/surface-kmods --all || rc=1
 fi
 # UKI für systemd-boot/Secure Boot (nur mit SURFACE_BOOT=uki, sonst nichts)
 /usr/local/bin/surface-uki || rc=1

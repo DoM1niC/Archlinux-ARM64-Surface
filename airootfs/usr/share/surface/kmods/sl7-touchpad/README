@@ -14,7 +14,10 @@ Origin: ELLX kernel (github.com/ProgrammerIn-wonderland/ELLX-Kernel, branch
                               a second driver "geni_spi_qspi" that only binds
                               to "qcom,geni-spi-qspi" (tracepoints stubbed out)
   spi-hid/                    drivers/hid/spi-hid from ELLX; replaces the
-                              in-tree spi-hid module
+                              in-tree spi-hid module up to linux-surface
+                              7.3.1. Since 7.3.10 the in-tree spi-hid is a
+                              different driver (Surface Pro X), so ours is
+                              then called spi-hid-qspi and lives next to it
   */qcom-gpi-dma-qspi.h       include/linux/dma/qcom-gpi-dma.h from ELLX
 
 dma/dmaengine.h and dma/virt-dma.h are private kernel headers; surface-kmods

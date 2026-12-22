@@ -5,6 +5,24 @@
 Die wichtigsten Änderungen je ISO-Stand, neueste zuerst. Alle Einzelheiten
 stehen im Git-Verlauf.
 
+## 2026.12.22
+
+- **Schnellerer Start (Surface Laptop 7):** Der Touch-Treiber wartete beim
+  Laden für Touchpad und Touchscreen je gut 2 s, und das Initramfs wartete mit.
+  Das Hochfahren der beiden Geräte läuft jetzt im Hintergrund. Außerdem: Längen
+  in Eingabeberichten werden geprüft, und beim Entladen laufen keine Befehle
+  mehr gegen das ausgeschaltete Gerät ins Leere.
+- **Fehlender CPU-Kern wurde nicht immer erkannt:** Auf Geräten mit 10 Kernen
+  konnte `surface-install` die Meldung im Kernel-Log übersehen.
+- **`surface-firmware-xz`** löschte beim zweiten Lauf Firmware, die nur als
+  `.xz` vorlag.
+- **Kernel-Update baut das Initramfs nur noch einmal**, und neue Installationen
+  erzeugen kein zweites, identisches Fallback-Image mehr.
+- **`surface-kmods`** verdeckt ab linux-surface 7.3.10 nicht mehr dessen neuen
+  `spi-hid`-Treiber; das eigene Modul heißt dort `spi-hid-qspi`.
+- **Surface Pro X:** Die nach Modellen aufgeteilten Devicetrees von
+  linux-surface 7.3.10 werden erkannt (nicht auf dem Gerät getestet).
+
 ## 2026.12.06
 
 - **Totes Touchpad nach leerem Akku (Surface Laptop 7):** Lief der Akku im

@@ -332,18 +332,21 @@ static int spi_hid_error_handler(struct spi_hid *shid)
 static int spi_hid_input_report_handler(struct spi_hid *shid,
 					 const u8 *body, int body_len)
 {
-	struct device *dev = &shid->spi->dev;
 	struct spi_hid_body_header bhdr;
-	int ret;
+	int content_len, ret;
 
 	if (!shid->ready || !shid->hid)
 		return 0;
 
 	spi_hid_parse_body_header(body, &bhdr);
 
+	/* The length comes from the device: do not read past what it sent. */
+	content_len = min_t(int, bhdr.content_length,
+			    body_len - SPI_HID_BODY_HEADER_LEN);
+
 	ret = hid_input_report(shid->hid, HID_INPUT_REPORT,
 			       (u8 *)(body + 3),
-			       bhdr.content_length + 1, 1);
+			       content_len + 1, 1);
 
 	if (ret == -ENODEV || ret == -EBUSY)
 		return 0;
@@ -452,6 +455,8 @@ static irqreturn_t spi_hid_irq_thread(int irq, void *_shid)
 		if (shid->bus_error_count == 100) {
 			dev_err(dev, "Too many read errors, disabling IRQ\n");
 			disable_irq_nosync(shid->spi->irq);
+			/* keeps disable/enable balanced over suspend */
+			shid->irq_enabled = false;
 		}
 		return IRQ_HANDLED;
 	}
@@ -470,6 +475,7 @@ static irqreturn_t spi_hid_irq_thread(int irq, void *_shid)
 		if (shid->bus_error_count == 100) {
 			dev_err(dev, "Too many errors, disabling IRQ\n");
 			disable_irq_nosync(shid->spi->irq);
+			shid->irq_enabled = false;
 		}
 		return IRQ_HANDLED;
 	}
@@ -688,32 +694,34 @@ static void spi_hid_refresh_device_work(struct work_struct *work)
 }
 
 /*
- * Power-up after system resume, the same sequence as in probe. Runs as work
- * so that the 2 s the firmware needs do not hold up the resume of the system.
+ * Power-up at probe and after system resume: hold the device in reset (power
+ * off, reset asserted), then deassert reset and enable the regulator. The 2 s
+ * settle gives the firmware time to boot before the IRQ is armed. Runs as work
+ * so that this does not hold up the boot (udev in the initramfs waits for the
+ * probes of both devices, one after the other) or the resume of the system.
  * The device then sends a reset response, and the IRQ thread starts
- * reset_work, which reads the descriptors again.
+ * reset_work, which reads the descriptors.
  */
-static void spi_hid_resume_work(struct work_struct *work)
+static void spi_hid_bringup_work(struct work_struct *work)
 {
-	struct spi_hid *shid = container_of(work, struct spi_hid, resume_work);
+	struct spi_hid *shid = container_of(work, struct spi_hid, bringup_work);
 	struct device *dev = &shid->spi->dev;
-	int ret;
+	int ret, pm;
 
-	ret = pm_runtime_get_sync(dev->parent);
-	if (ret < 0) {
-		dev_warn(dev, "SPI ctrl PM get failed: %d\n", ret);
-		pm_runtime_put_noidle(dev->parent);
-	}
+	pm = pm_runtime_resume_and_get(dev->parent);
+	if (pm < 0)
+		dev_warn(dev, "SPI ctrl PM get failed: %d\n", pm);
 
 	pinctrl_select_state(shid->pinctrl, shid->pinctrl_reset);
 	msleep(SPI_HID_RESET_ASSERT_MS);
 	pinctrl_select_state(shid->pinctrl, shid->pinctrl_active);
 	ret = spi_hid_power_up(shid);
 	if (ret)
-		dev_err(dev, "Power up after resume failed: %d\n", ret);
+		dev_err(dev, "Power up failed: %d\n", ret);
 	msleep(SPI_HID_POWER_UP_SETTLE_MS);
 
-	pm_runtime_put(dev->parent);
+	if (pm >= 0)
+		pm_runtime_put(dev->parent);
 
 	/*
 	 * Every request leaves output_done not done (the wait consumes the
@@ -729,9 +737,9 @@ static void spi_hid_resume_work(struct work_struct *work)
 	enable_irq(shid->spi->irq);
 	shid->irq_enabled = true;
 
-	msleep(SPI_HID_RESUME_CHECK_MS);
+	msleep(SPI_HID_BRINGUP_CHECK_MS);
 	if (!shid->ready && !work_busy(&shid->reset_work)) {
-		dev_info(dev, "No reset response after resume, re-initialising\n");
+		dev_info(dev, "No reset response after power-up, re-initialising\n");
 		schedule_work(&shid->reset_work);
 	}
 }
@@ -808,6 +816,11 @@ static int spi_hid_ll_raw_request(struct hid_device *hid,
 
 	if (reqtype == HID_REQ_SET_REPORT && rtype == HID_FEATURE_REPORT) {
 		mutex_lock(&shid->lock);
+		/* Switched off (remove, suspend): nobody would answer. */
+		if (!shid->powered) {
+			mutex_unlock(&shid->lock);
+			return -ENODEV;
+		}
 		ret = spi_hid_sync_request(shid, SPI_HID_OUT_SET_FEATURE,
 					   buf[0], buf + 1, len - 1);
 		mutex_unlock(&shid->lock);
@@ -825,6 +838,10 @@ static int spi_hid_ll_raw_request(struct hid_device *hid,
 
 	if (reqtype == HID_REQ_GET_REPORT && rtype == HID_FEATURE_REPORT) {
 		mutex_lock(&shid->lock);
+		if (!shid->powered) {
+			mutex_unlock(&shid->lock);
+			return -ENODEV;
+		}
 		ret = spi_hid_sync_request(shid, SPI_HID_OUT_GET_FEATURE,
 					   reportnum, NULL, 0);
 		mutex_unlock(&shid->lock);
@@ -1008,7 +1025,7 @@ static int spi_hid_probe(struct spi_device *spi)
 	INIT_WORK(&shid->reset_work, spi_hid_reset_work);
 	INIT_WORK(&shid->create_device_work, spi_hid_create_device_work);
 	INIT_WORK(&shid->refresh_device_work, spi_hid_refresh_device_work);
-	INIT_WORK(&shid->resume_work, spi_hid_resume_work);
+	INIT_WORK(&shid->bringup_work, spi_hid_bringup_work);
 
 	shid->supply = devm_regulator_get_optional(dev, "vdd");
 	if (IS_ERR(shid->supply)) {
@@ -1058,28 +1075,7 @@ static int spi_hid_probe(struct spi_device *spi)
 	shid->irq_enabled = false;
 
 	pm_runtime_enable(dev->parent);
-	ret = pm_runtime_get_sync(dev->parent);
-	if (ret < 0) {
-		dev_warn(dev, "SPI ctrl PM get failed: %d\n", ret);
-		pm_runtime_put_noidle(dev->parent);
-	}
-
-	/*
-	 * Bring-up: hold the device in reset (power off, reset asserted)
-	 * for a few ms, then deassert reset and enable the regulator. The
-	 * 2 s settle gives the touchpad firmware time to boot before we
-	 * arm the IRQ and start talking to it.
-	 */
-	pinctrl_select_state(shid->pinctrl, shid->pinctrl_reset);
-	msleep(SPI_HID_RESET_ASSERT_MS);
-	pinctrl_select_state(shid->pinctrl, shid->pinctrl_active);
-	spi_hid_power_up(shid);
-	msleep(SPI_HID_POWER_UP_SETTLE_MS);
-
-	pm_runtime_put(dev->parent);
-
-	enable_irq(spi->irq);
-	shid->irq_enabled = true;
+	schedule_work(&shid->bringup_work);
 
 	return 0;
 
@@ -1100,12 +1096,17 @@ static void spi_hid_remove(struct spi_device *spi)
 	struct spi_hid *shid = spi_get_drvdata(spi);
 	struct device *dev = &spi->dev;
 
-	cancel_work_sync(&shid->resume_work);
+	cancel_work_sync(&shid->bringup_work);
 	spi_hid_power_down(shid);
 	free_irq(spi->irq, shid);
 	shid->irq_enabled = false;
+	/* Nothing queues work any more; let it finish before shid is freed. */
+	cancel_work_sync(&shid->reset_work);
+	cancel_work_sync(&shid->create_device_work);
+	cancel_work_sync(&shid->refresh_device_work);
 	sysfs_remove_files(&dev->kobj, spi_hid_attributes);
 	spi_hid_stop_hid(shid);
+	pm_runtime_disable(dev->parent);
 
 	kfree(shid->resp_buf);
 	kfree(shid->rd_buf);
@@ -1125,7 +1126,7 @@ static int spi_hid_suspend(struct device *dev)
 {
 	struct spi_hid *shid = dev_get_drvdata(dev);
 
-	cancel_work_sync(&shid->resume_work);
+	cancel_work_sync(&shid->bringup_work);
 
 	if (shid->hid)
 		hid_driver_suspend(shid->hid, PMSG_SUSPEND);
@@ -1149,7 +1150,7 @@ static int spi_hid_resume(struct device *dev)
 	struct spi_hid *shid = dev_get_drvdata(dev);
 
 	shid->resuming = true;
-	schedule_work(&shid->resume_work);
+	schedule_work(&shid->bringup_work);
 
 	return 0;
 }

@@ -68,7 +68,9 @@ status() {
     booted_via_uki && echo "UKI:          $(t 'gestartet über UKI' 'booted via UKI')"
     # shellcheck disable=SC1090
     [[ -r "$CONF" ]] && echo "SURFACE_BOOT: $(. "$CONF"; echo "${SURFACE_BOOT:-grub}")"
-    command -v sbctl >/dev/null && sbctl status 2>/dev/null | sed 's/^/sbctl: /'
+    if command -v sbctl >/dev/null; then
+        sbctl status 2>/dev/null | sed 's/^/sbctl: /' || true
+    fi
 }
 
 setup_boot() {
@@ -151,7 +153,8 @@ EOF
     /usr/local/bin/surface-uki
 
     # Booteintrag vorn in der Bootreihenfolge
-    if ! efibootmgr | grep -q 'Linux Boot Manager'; then
+    # ohne -q: grep liest zu Ende, sonst bräche efibootmgr mit SIGPIPE ab (pipefail)
+    if ! efibootmgr | grep 'Linux Boot Manager' >/dev/null; then
         local src_dev disk part
         src_dev="$(findmnt -no SOURCE "$esp")"
         disk="/dev/$(lsblk -no PKNAME "$src_dev")"

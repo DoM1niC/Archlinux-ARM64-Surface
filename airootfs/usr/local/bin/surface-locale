@@ -59,7 +59,8 @@ if [[ -n "$lang" ]]; then
 fi
 
 if [[ -n "$keymap" ]]; then
-    if ! localectl list-keymaps 2>/dev/null | grep -qxF -- "$keymap"; then
+    # ohne -q: grep liest zu Ende, sonst bräche localectl mit SIGPIPE ab (pipefail)
+    if ! localectl list-keymaps 2>/dev/null | grep -xF -- "$keymap" >/dev/null; then
         echo "$(t 'Unbekannte Tastaturbelegung' 'Unknown keyboard layout'): $keymap" >&2
         echo "$(t 'Liste' 'List'): surface-locale --list-keymaps" >&2
         exit 2
