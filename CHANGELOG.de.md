@@ -28,7 +28,9 @@ stehen im Git-Verlauf.
 - **Tiefster Schlafzustand im Standby (Surface Laptop 7 13,8"):** Ab Kernel
   7.3.10-2.4 schaltet der Chip im Standby auch Hauptversorgung und Haupttakt ab.
   Dafür sorgen zwei Patches (PCIe-PHY, USB-C-Retimer), zwei Kernelparameter und
-  eine udev-Regel. USB-Tastatur und -Maus wecken das Gerät dadurch nicht mehr.
+  ein Schlaf-Skript. Bei geschlossenem Deckel wecken USB-Tastatur und -Maus das
+  Gerät dadurch nicht mehr; ist es bei offenem Deckel eingeschlafen, weckt es die
+  Ein/Aus-Taste, nicht der Deckel.
 - **Feste WLAN-Adresse:** Das WLAN bekam bei jedem Start eine neue
   MAC-Adresse aus einem Platzhalterbereich. `surface-wifi-addr` setzt jetzt die
   echte Hardware-Adresse aus dem UEFI, dieselbe wie unter Windows.

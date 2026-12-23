@@ -1,0 +1,30 @@
+#!/bin/bash
+# Legt vor jedem Standby fest, was das Gerät wecken darf. Ein-/Aus-Taste: immer.
+#   Deckel zu:     Deckelsensor ja, USB nein (hält sonst Spannungsregler an)
+#   Deckel offen:  Deckelsensor nein, USB ja. Im tiefsten Schlafzustand meldet
+#                  der Sensor bei offenem Deckel fälschlich ein Öffnen und weckt
+#                  das Gerät nach wenigen Sekunden.
+# Sets what may wake the device before every suspend. Power button: always.
+#   Lid closed: lid sensor yes, USB no (it would keep regulators on)
+#   Lid open:   lid sensor no, USB yes. In the deepest sleep state the sensor
+#               falsely reports an opening while the lid is open and wakes the
+#               device within seconds.
+set_wakeup() {
+    local state="$1" f; shift
+    for f in "$@"; do [[ -w "$f" ]] && echo "$state" > "$f"; done
+}
+lid_sensor=(/sys/bus/platform/drivers/gpio-keys/*/power/wakeup)
+usb=(/sys/bus/platform/drivers/dwc3-qcom/*.usb/power/wakeup)
+
+case "$1" in
+    pre)
+        lid="$(timeout 3 busctl get-property org.freedesktop.login1 /org/freedesktop/login1 \
+            org.freedesktop.login1.Manager LidClosed 2>/dev/null)"
+        case "$lid" in
+            "b true")  set_wakeup enabled "${lid_sensor[@]}"; set_wakeup disabled "${usb[@]}" ;;
+            "b false") set_wakeup disabled "${lid_sensor[@]}"; set_wakeup enabled "${usb[@]}" ;;
+            *)         set_wakeup enabled "${lid_sensor[@]}" "${usb[@]}" ;;
+        esac ;;
+    post) set_wakeup enabled "${lid_sensor[@]}" ;;
+esac
+exit 0

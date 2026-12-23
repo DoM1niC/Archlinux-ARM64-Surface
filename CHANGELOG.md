@@ -27,7 +27,9 @@ details.
 - **Deepest sleep state in standby (Surface Laptop 7 13.8"):** from kernel
   7.3.10-2.4 on, the SoC also switches off its main supply and main clock in
   standby. This takes two patches (PCIe PHY, USB-C retimers), two kernel
-  parameters and a udev rule. A USB keyboard or mouse no longer wakes the device.
+  parameters and a sleep script. With the lid closed a USB keyboard or mouse no
+  longer wakes the device; if it fell asleep with the lid open, the power button
+  wakes it, not the lid.
 - **Stable Wi-Fi address:** Wi-Fi got a new MAC address from a placeholder
   range at every boot. `surface-wifi-addr` now sets the real hardware address
   from the UEFI, the same one Windows uses.

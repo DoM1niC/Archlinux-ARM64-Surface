@@ -94,7 +94,7 @@ are powered off in standby and answer again about 3 s after opening the lid.
 In standby the battery loses about 0.6 % per hour (roughly 0.3 W, measured over
 19.6 hours with kernel 7.3.10-2.3; it was about 1 % with 7.3.1). From 7.3.10-2.4
 on, the SoC of the 13.8" also reaches its deepest sleep state (`cxsd`/`aosd`, see
-below), 92 % of the time in a first 9-minute test; the drain with it has not been
+below), 93 % of the time in a 34-minute test with the lid closed; the drain with it has not been
 measured yet. After every 3 % of battery loss (about
 every 5 hours) the battery controller wakes the device; with the lid closed it
 goes back to sleep after about 30 s. There is no hibernation. On the 10-core X Plus the
@@ -185,7 +185,7 @@ provide yet; the ISO and `surface-install` set them up automatically:
   without it the USB controller `a400000` failed on 3 of 4 boots and the display
   stayed dark for 16 s.
 - **Deepest sleep state in standby:** the SoC only switches off its main supply
-  (`cx`) and its main clock (XO) once nobody votes for them any more. Four things
+  (`cx`) and its main clock (XO) once nobody votes for them any more. Three things
   held them on the Laptop 7: (1) The clock controller `gcc` only switches off
   unused domains once all its devices have shown up, and the GMU of the GPU never
   does. The parameters `fw_devlink.sync_state=timeout deferred_probe_timeout=10`
@@ -194,12 +194,16 @@ provide yet; the ISO and `surface-install` set them up automatically:
   ([patch](kernel/0008-phy-qcom-qmp-pcie-do-not-hold-the-tcsr-clock.patch)).
   (3) The retimers of the USB-C ports kept their clock even without a cable
   ([patch](kernel/0009-usb-typec-ps883x-drop-the-clock-over-suspend.patch)); with
-  a cable they still do. (4) The USB controllers stayed on so that they could
-  wake the device; the udev rule `71-surface-usb-wakeup.rules` turns that off.
-  **A USB keyboard or mouse therefore no longer wakes the device**, the lid and
-  the power button do; delete the rule if you need it. The patches are in our
+  a cable they still do. Then there are the wakeup sources: while the USB
+  controllers may wake the device, additional regulators stay on, and with the
+  lid open the lid sensor falsely reports an opening in the deepest state and
+  wakes the device after 3 s. Therefore
+  `/usr/lib/systemd/system-sleep/surface-wakeup` decides before every standby what
+  may wake the device. **Lid closed:** opening the lid and the power button, but
+  no USB keyboard or mouse. **Lid open:** the power button and USB, but not the
+  lid, even if it is closed and opened again afterwards. The patches are in our
   kernel from 7.3.10-2.4 on; `surface-install` sets up the parameters and the
-  rule on the 13.8" only so far. To check, run
+  script on the 13.8" only so far. To check, run
   `cat /sys/kernel/debug/qcom_stats/cxsd`: `Count` must be above 0 after a
   standby.
 - **Front camera:** the devicetree has no camera subsystem (CAMSS) and no
